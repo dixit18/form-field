@@ -1,4 +1,4 @@
-name: Deploy FORM FIELD
+name: Deploy FORM FIELD and PHASE SHIFT
 on:
   push:
     branches: [main]
@@ -28,6 +28,13 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - run: npm ci
+        working-directory: phase-shift
+      - run: npm run build
+        working-directory: phase-shift
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/phase-shift
+      - run: mv phase-shift/out out/phase-shift
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
