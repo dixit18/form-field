@@ -22,7 +22,7 @@ async function start() {
   try {
     render = new T.WebGLRenderer({
       stencil: true,
-      antialias: innerWidth >= 900,
+      antialias: false,
       powerPreference: "high-performance",
     });
   } catch (e) {
@@ -42,16 +42,24 @@ async function start() {
     sync = null,
     skipped = 0,
     slow = 0;
+  const compact =
+    software ||
+    matchMedia("(pointer: coarse)").matches ||
+    navigator.hardwareConcurrency <= 4;
   let narrow = false,
-    scale = software ? 0.84 : 1;
+    scale = software ? 0.83 : 1;
   function resize() {
+    lastDraw = -1000;
     narrow = innerWidth <= innerHeight;
     cam.aspect = innerWidth / innerHeight;
     cam.fov = narrow ? 61 : 48;
     cam.updateProjectionMatrix();
     render.setPixelRatio(
-      min(devicePixelRatio, 2, Math.sqrt(1550000 / innerWidth / innerHeight)) *
-        scale,
+      min(
+        devicePixelRatio,
+        compact ? 1.42 : 2,
+        Math.sqrt((compact ? 630000 : 1400000) / innerWidth / innerHeight),
+      ) * scale,
     );
     render.setSize(innerWidth, innerHeight);
   }
@@ -89,22 +97,22 @@ async function start() {
  vec3 c=texture2D(raw,v).rgb;
  if(coc>.025){
  vec2 dir=vec2(1.,0.);
- for(int i=0;i<15;i++){
+ for(int i=0;i<${compact ? 5 : 15};i++){
  dir=mat2(-.737,.675,-.675,-.737)*dir;
- vec2 offset=dir*sqrt(float(i)+1.)*pixel*(1.32*coc);
+ vec2 offset=dir*sqrt(float(i)+1.)*pixel*(${compact ? 2.1 : 1.32}*coc);
  c+=texture2D(raw,v+offset).rgb;
- }c*=.0625;
+  }c*=${compact ? 1 / 6 : 0.0625};
  }
  vec2 ray=sunPos.xy-v;
  vec2 metric=ray*vec2(pixel.y/pixel.x,1.);
  float rad=length(metric);
  if(sunPos.z>0.&&rad<1.3){
  float beam=0.;
- for(int k=1;k<=8;k++){
- vec2 q=v+ray*(float(k)*.111);
+ for(int k=1;k<=${compact ? 4 : 8};k++){
+ vec2 q=v+ray*(float(k)*${compact ? 0.222 : 0.111});
  beam+=smoothstep(.56,1.,texture2D(raw,q).r);
  }
- c+=vec3(1.,.69,.31)*sunPos.z*(.037*beam*exp(-rad*3.2)+.27*exp(-rad*5.6));
+ c+=vec3(1.,.69,.31)*sunPos.z*(${compact ? 0.074 : 0.037}*beam*exp(-rad*3.2)+.27*exp(-rad*5.6));
  }
  float lum=dot(c,vec3(.25,.67,.08));
  c=mix(vec3(lum),c,.70);
@@ -234,6 +242,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
  diffuseColor.rgb*=mix(vec3(.24)+engrave*3.62,vec3(.55)+engrave*1.44,smoothstep(.34,.91,hot))*(.35+pat);`,
       );
   };
+  worked.forceSinglePass = true;
   worked.envMap = reflect;
   worked.envMapIntensity = 1.65;
   const hide = new T.MeshStandardMaterial({
@@ -357,7 +366,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
           3.3 * cos(x * 0.085 - z * 0.17))
     );
   }
-  const hills = new T.PlaneGeometry(2, 2, 160, 172);
+  const hills = new T.PlaneGeometry(
+    2,
+    2,
+    compact ? 98 : 160,
+    compact ? 110 : 172,
+  );
   let field = hills.attributes.position;
   for (let j = 0; j < field.count; j++) {
     const spread = (u, b) =>
@@ -443,6 +457,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         new T.Color(palette[Math.floor(rand() * palette.length)]),
       );
     }
+    if (compact) mesh.count = Math.floor(count * 0.49);
     scene.add(mesh);
     return mesh;
   }
@@ -684,7 +699,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       orb(g, bronze, 0.257, 1.07, 0.436, 0.08, 0.08, 0.053, 9);
     }
     if (flag) {
-      let geo = new T.PlaneGeometry(1, 1, 18, 6),
+      let geo = new T.PlaneGeometry(1, 1, compact ? 9 : 18, compact ? 3 : 6),
         v = geo.attributes.position;
       for (let i = 0; i < v.count; i++) {
         let u = v.getX(i) + 0.5,
@@ -811,7 +826,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
  float along=dot(foot-cameraPosition,ray);
  if(along>0.&&along<length(cameraPosition-vec3(0.,1.8,57.-travel))&&travel>2.&&travel<55.){
  float lateral=length((foot-cameraPosition-ray*along).xz);
- if(lateral<1.17)transformed.y-=6.;
+ if(lateral<1.42)transformed.y-=8.;
  }
  
  `,
@@ -841,9 +856,17 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       let phi = row[1] * tau + pi,
         dx = sin(phi) * row[0] - cam.position.x,
         dz = cos(phi) * row[0] - cam.position.z;
+      if (
+        cam.position.y < 15 &&
+        abs(dir.y) < 0.7 &&
+        (viewX * dx + viewZ * dz < -6 ||
+          abs(rightX * dx + rightZ * dz) >
+            max(0, viewX * dx + viewZ * dz) * slope + cam.position.y * 1.3 + 7)
+      )
+        continue;
       let dst =
         batches[
-          dx * dx + dz * dz + cam.position.y ** 2 < (software ? 13 : 24) ** 2
+          dx * dx + dz * dz + cam.position.y ** 2 < (compact ? 6 : 11) ** 2
             ? 1
             : 4
         ];
@@ -872,12 +895,10 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       )
         continue;
       let close =
-        dx * dx + dz * dz + cam.position.y ** 2 <
-        (software ? 8 : narrow ? 12 : 17) ** 2;
+        dx * dx + dz * dz + cam.position.y ** 2 < (compact ? 3.2 : 7) ** 2;
       let dst = close
         ? a
-        : dx * dx + dz * dz + cam.position.y ** 2 >
-            (software ? 17 : narrow ? 25 : 39) ** 2
+        : dx * dx + dz * dz + cam.position.y ** 2 > (compact ? 11 : 22) ** 2
           ? far
           : b;
       dst.geometry.attributes.row.setXYZW(dst.count++, r[0], r[1], r[2], r[3]);
@@ -934,6 +955,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     });
   // Abhimanyu. Dimensions are in the archer's local frame, facing -Z.
   const locksTime = { value: 0 };
+  // Keep the base of the skull fixed when the archer aims or looks up.
+  const hinge = V(0, 1.625, 0.012),
+    joint = V(0, 1.617, -0.008),
+    pivotOffset = V(),
+    portraitAim = V();
+  let portrait = false;
   {
     let state = 61;
     const rng = () =>
@@ -980,6 +1007,10 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     });
     // Tapered curved locks with strand highlights and wind increasing towards the ends.
     function sweep(root, col, points, r, tip = 0.02, n = 17, detail = 6) {
+      if (compact) {
+        n = n === 17 ? 10 : n;
+        detail = 4;
+      }
       let curve = new T.CatmullRomCurve3(points.map((q) => V(...q)));
       let geo = new T.TubeGeometry(curve, n, r, detail, false),
         a = geo.attributes.position;
@@ -1002,7 +1033,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     const ink = 0x170f11;
     orb(hair, ink, 0, 1.835, 0.032, 0.137, 0.133, 0.161, 36);
     orb(hair, ink, 0, 1.73, 0.077, 0.132, 0.165, 0.126, 32);
-    for (let i = 0; i < 118; i++) {
+    for (let i = 0; i < (compact ? 60 : 118); i++) {
       const a = (rng() - 0.5) * 3.72,
         s = sin(a),
         c = cos(a),
@@ -1023,12 +1054,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         hair,
         [0x1a1110, 0x100e12, 0x291a16, 0x201617][i % 4],
         points,
-        i < 68 ? 0.01 + rng() * 0.011 : 0.001 + rng() * 0.004,
+        i < (compact ? 39 : 68) ? 0.01 + rng() * 0.011 : 0.001 + rng() * 0.004,
       );
     }
     for (const s of [-1, 1]) {
-      for (let j = 0; j < 44; j++) {
-        const u = j / 44,
+      for (let j = 0; j < (compact ? 21 : 44); j++) {
+        const u = j / (compact ? 21 : 44),
           h = 0.011 * rng();
         sweep(
           hair,
@@ -1078,6 +1109,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       roughness: 0.54,
       side: T.DoubleSide,
     });
+    mane.material.side = T.FrontSide;
     mane.material.onBeforeCompile = (sh) => {
       sh.uniforms.clockHair = locksTime;
       sh.vertexShader =
@@ -1262,7 +1294,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       ];
     };
     for (const fn of [sash, drape]) {
-      panel(88, 40, fn, fn === sash ? 0x9b1712 : 0xbb2b14);
+      panel(
+        compact ? 48 : 88,
+        compact ? 22 : 40,
+        fn,
+        fn === sash ? 0x9b1712 : 0xbb2b14,
+      );
       for (let v of [0.836, 0.902, 0.965])
         panel(
           88,
@@ -1332,11 +1369,11 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     }
   }
 
-  render.shadowMap.enabled = true;
+  render.shadowMap.enabled = !compact;
   render.shadowMap.type = T.PCFSoftShadowMap;
   light.castShadow = true;
-  const shadowRes = software
-    ? 384
+  const shadowRes = compact
+    ? 512
     : Math.min(innerWidth, innerHeight) < 550
       ? 768
       : 1024;
@@ -1754,7 +1791,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   smokeMap.needsUpdate = true;
   smokeMap.magFilter = smokeMap.minFilter = T.LinearFilter;
   // Pennants are instanced, with their free edges displaced by two travelling waves.
-  const pennons = new T.PlaneGeometry(1, 1, 24, 9);
+  const pennons = new T.PlaneGeometry(1, 1, compact ? 12 : 24, compact ? 5 : 9);
   const standard = new T.InstancedMesh(
     pennons,
     new T.MeshStandardMaterial({
@@ -1807,14 +1844,19 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   standard.material.map.colorSpace = T.SRGBColorSpace;
   standard.material.onBeforeCompile = (s) => {
     s.uniforms.clock = time;
+    s.uniforms.track = travel;
     s.vertexShader =
-      "uniform float clock;\n" +
+      "uniform float track,clock;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `
  float x=.5-position.x;
  float phase=clock*3.65-7.5*x+float(gl_InstanceID)*.52;
  vec3 transformed=vec3(-x*(1.-.29*x*x*(1.-abs(position.y)*2.)),position.y-.21*x+.16*sin(phase)*x,.23*sin(phase+position.y)*x+.055*cos(phase*2.4)*x);
+ vec3 anchor=instanceMatrix[3].xyz;
+ vec3 look=vec3(0.,2.54,57.-track)-cameraPosition;
+ float nearLine=clamp(dot(anchor-cameraPosition,look)/max(.01,dot(look,look)),0.,1.);
+ if(length(look)<16. && length(anchor-cameraPosition-nearLine*look)<4.25)transformed.y-=12.;
  `,
       );
   };
@@ -1933,7 +1975,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   }
   // Rising fields of suspended grit catch the grazing light.
   const drift = [];
-  for (let i = 0; i < 72; i++) {
+  for (let i = 0; i < (compact ? 38 : 72); i++) {
     const m = new T.Sprite(
       new T.SpriteMaterial({
         map: smokeMap,
@@ -2329,6 +2371,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   const bound = (n, a, b) => max(a, min(b, n));
   function cockpit(on) {
     if (on === free) return;
+    portrait = false;
     if (on) {
       autoBefore = playing;
       takeOver();
@@ -2349,10 +2392,23 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     $("#explore").innerText = on ? "← Back to story" : "Free camera";
   }
   function setLens(value) {
-    desiredDistance = bound(value, 0.56, 290);
+    if (
+      !portrait &&
+      value < 2.1 &&
+      hero.visible &&
+      desire.distanceToSquared(head.localToWorld(portraitAim.set(0, 1.76, 0))) <
+        0.32
+    )
+      portrait = true;
+    desiredDistance = bound(
+      value,
+      portrait ? max(narrow ? 0.91 : 0.98, 0.382 / cam.aspect) : 0.56,
+      290,
+    );
     $("#lens").value = Math.log(desiredDistance);
   }
   function frameSubject(mode) {
+    portrait = mode === 0;
     let high = p > 8.5 ? 0.9 : 0.9 * (1 - ease((p - 6.64) / 0.23)),
       close = mode === 0,
       wide = mode === 2;
@@ -2361,7 +2417,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       setLens(max(narrow ? 127 : 163, (narrow ? 103 : 137) / cam.aspect));
       angleY = 1.33;
     } else if (close) {
-      desire.set(0, high + 1.65, lastZ);
+      desire.copy(head.localToWorld(portraitAim.set(0, 1.753, 0)));
       setLens(narrow ? 1.29 : 1.32);
       angleY = 0.031;
     } else if (p > 6.735 && p < 8.5) {
@@ -2484,6 +2540,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       setLens(
         (drag.zoom * drag.dist) / max(8, Math.hypot(a.x - b.x, a.y - b.y)),
       );
+      if (portrait) return;
       let lateral = ((drag.midX - (a.x + b.x) / 2) * drag.zoom) / innerHeight;
       desire.x = drag.origin.x + lateral * cos(az);
       desire.z = drag.origin.z - lateral * sin(az);
@@ -2500,6 +2557,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     if (!drag.mode && Math.hypot(dx, dy) > 5)
       drag.mode = abs(dy) > abs(dx) ? "travel" : "orbit";
     if (free && e.shiftKey) {
+      portrait = false;
       let dx0 = (e.movementX * distance) / innerHeight;
       desire.x -= dx0 * cos(az);
       desire.z += dx0 * sin(az);
@@ -2643,6 +2701,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     let right = i < 7 ? tangent(s, shots[i + 2][j] - b) : 0;
     return mix(a, b, ease(u)) + u * (1 - u) * ((1 - u) * left - u * right);
   }
+  let stillFrame = false;
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || away) {
@@ -2718,6 +2777,27 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       gl.deleteSync(sync);
       sync = null;
     }
+    const still =
+      lastDraw > 0 &&
+      !free &&
+      orbit === 0 &&
+      (!playing || fingers.size > 0 || dialog.open) &&
+      !drag?.mode &&
+      target === p &&
+      rideMix === Number(riding) &&
+      abs(yaw - focusYaw) + abs(tilt - focusTilt) < 0.0001;
+    if (still && stillFrame) return;
+    stillFrame = still;
+    if (
+      lastDraw > 0 &&
+      free &&
+      orbit === 1 &&
+      !drag &&
+      Math.abs(distance - desiredDistance) < 0.0002 &&
+      aim.distanceToSquared(desire) < 1e-8 &&
+      abs(az - angleX) + abs(el - angleY) < 0.0001
+    )
+      return;
     if (
       !free &&
       orbit === 0 &&
@@ -2733,8 +2813,8 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     lastDraw = now;
     if (elapsed > 43) slow++;
     else slow = max(0, slow - 1);
-    if (slow > 10 && scale > 0.61 && (!software || playing || drag)) {
-      scale = max(0.6, scale * 0.88);
+    if (slow > 6 && scale > 0.67 && (!software || playing || drag)) {
+      scale = max(0.66, scale * 0.82);
       slow = 0;
       resize();
     }
@@ -2922,6 +3002,17 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     if (orbit < 0.001 && !free) orbit = 0;
     if (orbit > 0.999 && free) orbit = 1;
     if (orbit) {
+      if (portrait) {
+        desiredDistance = max(
+          desiredDistance,
+          narrow ? 0.91 : 0.98,
+          0.382 / cam.aspect,
+        );
+        portraitAim.set(0, 1.753, 0);
+        head.localToWorld(portraitAim);
+        desire.copy(portraitAim);
+        desire.y -= 0.075 * ease((desiredDistance - 0.78) / 0.66);
+      }
       aim.lerp(desire, smooth);
       az = mix(az, angleX, smooth);
       el = mix(el, angleY, smooth);
@@ -2970,7 +3061,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     rig.position.set(0, (leftY + rightY) / 2, z);
     light.target.position.set(0, rig.position.y + 2 - lift, z);
     light.position.copy(light.target.position).add(V(4, 5, -11));
-    light.shadow.autoUpdate = cam.position.distanceTo(focus) < 13;
+    light.shadow.autoUpdate = !compact && cam.position.distanceTo(focus) < 13;
     light.shadow.needsUpdate = light.shadow.autoUpdate;
     let slope = (elevation(0, z + 1) - elevation(0, z - 1)) * 0.5,
       roll = Math.atan2(rightY - leftY, 2.05);
@@ -3033,6 +3124,14 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     head.rotation.x = 0.025 * sin(1.5 * t) - 0.045 + 0.23 * lift;
     head.rotation.z =
       0.028 * sin(t * 0.7) - 0.055 * aiming.getEffectiveWeight();
+    head.position
+      .copy(joint)
+      .sub(
+        pivotOffset
+          .copy(hinge)
+          .multiply(head.scale)
+          .applyQuaternion(head.quaternion),
+      );
 
     for (let i = 0; i < 190; i++) {
       let q = (t * (0.08 + 0.025 * sin(i)) + i * 0.618) % 1;
@@ -3080,11 +3179,8 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     main.style.opacity = 1 - ease((p - 8) / 0.23);
 
     const cameraRange = cam.position.distanceTo(V(0, 2, z));
-    cuirass.visible =
-      hair.visible =
-      jewels.visible =
-      cartTrim.visible =
-        cameraRange < 17;
+    cuirass.visible = cartTrim.visible = cameraRange < 17;
+    hair.visible = jewels.visible = cameraRange < 17;
     // The tiny distant head is a single silhouette. Its transition is hidden by the camera distance.
     farHead.visible = cameraRange >= 17;
     head.visible = !farHead.visible;
@@ -3096,6 +3192,14 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         parent.visible &&
         ((parent !== torso && parent !== raised) || hero.visible) &&
         r < 35;
+      if (
+        compact &&
+        (parent === torso ||
+          parent === raised ||
+          cameraRange < 3.9 ||
+          cameraRange > 21)
+      )
+        cast.visible = false;
       if (cast.visible) {
         floorPlane.constant =
           parent === wreck ? -0.027 : -rig.position.y - 0.025;
