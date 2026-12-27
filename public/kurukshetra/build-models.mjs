@@ -1,8 +1,11 @@
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { NodeIO } from "@gltf-transform/core";
-import { EXTMeshoptCompression } from "@gltf-transform/extensions";
+import {
+  KHRMeshQuantization,
+  EXTMeshoptCompression,
+} from "@gltf-transform/extensions";
 import { MeshoptEncoder } from "meshoptimizer";
-import { dedup, weld, prune } from "@gltf-transform/functions";
+import { dedup, weld, prune, quantize } from "@gltf-transform/functions";
 import { readFileSync } from "node:fs";
 globalThis.FileReader = class {
   async readAsArrayBuffer(b) {
@@ -27,13 +30,13 @@ let seed = 138,
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(48, 1, 0.065, 520);
-const gold = 0xffcb6d,
-  brass = 0x9b5726,
+const gold = 0xf2be72,
+  brass = 0x68452f,
   iron = 0x1c2531,
   black = 0x120f16,
-  red = 0x971507,
+  red = 0x660910,
   ivory = 0xd4af81,
-  skin = 0x914526;
+  skin = 0x924f32;
 function group(parent = scene, x = 0, y = 0, z = 0) {
   let g = new T.Group();
   parent.add(g);
@@ -119,7 +122,51 @@ const rig = group(),
   wheels = [],
   hooves = [],
   necks = [];
+function surface(g, c, fn, n, m) {
+  let geo = new T.PlaneGeometry(1, 1, n, m),
+    p = geo.attributes.position;
+  for (let j = 0; j <= m; j++)
+    for (let i = 0; i <= n; i++) p.setXYZ(j * (n + 1) + i, ...fn(i / n, j / m));
+  geo.computeVertexNormals();
+  put(g, geo, c, 0, 0, 0);
+}
+function wire(g, c, fn, w, n = 30) {
+  let pts = Array.from({ length: n + 1 }, (_, i) => V(...fn(i / n)));
+  put(g, new T.TubeGeometry(new T.CatmullRomCurve3(pts), n, w, 5), c, 0, 0, 0);
+}
 function wheel(g, r) {
+  for (let rr of [0.29, 0.32, 0.88, 0.94])
+    ring(g, gold, 0, 0, 0.07, rr * r, 0.009, 0, 0, 64);
+  for (let i = 0; i < 14; i++) {
+    let a = (tau * i) / 14;
+    for (let s of [-1, 1])
+      wire(
+        g,
+        0xbb8042,
+        (t) => {
+          let u = a + s * (0.022 + 0.182 * t ** 3),
+            v = r * (0.19 + 0.68 * t);
+          return [v * sin(u), v * cos(u), 0.028 + 0.039 * t];
+        },
+        0.011,
+        10,
+      );
+    for (let j = 0; j < 5; j++) {
+      let b = a + (j * tau) / 70;
+      orb(
+        g,
+        gold,
+        0.91 * r * sin(b),
+        0.91 * r * cos(b),
+        0.069,
+        0.013,
+        0.013,
+        0.012,
+        6,
+      );
+    }
+  }
+
   ring(g, black, 0, 0, 0, r, 0.074);
   ring(g, gold, 0, 0, 0.052, r, 0.028);
   ring(g, brass, 0, 0, 0, r - 0.087, 0.044);
@@ -198,6 +245,29 @@ for (let s of [-1, 1]) {
     box(cart, 0x603418, s * (0.047 + 0.095 * i), 0.902, 0, 0.09, 0.024, 1.73);
 }
 link(cart, iron, [-1.19, 0.826, 0], [1.19, 0.826, 0], 0.092);
+for (let s of [-1, 1]) {
+  for (let j = 0; j < 5; j++) {
+    let z = 0.4 - j * 0.3;
+    for (let k = 0; k < 12; k++) {
+      let a = (tau * k) / 12;
+      let petal = orb(
+        cart,
+        0xb3793d,
+        s * 0.942,
+        1.129 + 0.077 * sin(a),
+        z + 0.077 * cos(a),
+        0.008,
+        0.014,
+        0.038,
+        7,
+      );
+      petal.rotation.x = -a;
+    }
+  }
+  for (let h of [0.915, 1.331])
+    for (let j = 0; j < 46; j++)
+      orb(cart, gold, s * 0.924, h, 0.482 - j * 0.033, 0.012, 0.012, 0.012, 6);
+}
 bake(cart);
 // Hand-built figure, with the shoulders, elbows and wrist props articulated separately.
 let torso = group(hero),
@@ -325,7 +395,7 @@ for (let j = 0; j < 54; j++) {
     ],
     [s * 0.12 + 0.053 * sign, 1.65 - l, 0.165 * c + 0.2 + rand() * 0.08],
   ];
-  strand(hair, j % 5 ? 0x140d0e : 0x271619, path, 0.014 + rand() * 0.012);
+  strand(hair, j % 5 ? 0x100d0d : 0x291e17, path, 0.014 + rand() * 0.012);
 }
 for (let side of [-1, 1])
   for (let j = 0; j < 14; j++) {
@@ -376,7 +446,7 @@ for (let i = 0; i < 36; i++) {
 orb(jewels, gold, 0, 1.848, -0.17, 0.027, 0.043, 0.013, 14);
 orb(jewels, 0xb7090b, 0, 1.848, -0.182, 0.015, 0.026, 0.008, 14);
 for (let s of [-1, 1]) {
-  orb(head, 0xb99b80, s * 0.048, 1.744, -0.121, 0.023, 0.01, 0.016, 20);
+  orb(head, 0xb39977, s * 0.048, 1.744, -0.121, 0.021, 0.008, 0.015, 20);
   strand(
     jewels,
     0x34160e,
@@ -399,7 +469,7 @@ for (let s of [-1, 1]) {
     ],
     0.0019,
   );
-  orb(head, 0x180b08, s * 0.048, 1.745, -0.136, 0.0088, 0.0088, 0.003, 16);
+  orb(head, 0x180b08, s * 0.048, 1.745, -0.136, 0.0078, 0.0078, 0.003, 16);
   orb(head, 0xffe4bf, s * 0.05, 1.748, -0.139, 0.0016, 0.0016, 0.001, 8);
   strand(
     jewels,
@@ -416,6 +486,57 @@ for (let s of [-1, 1]) {
   orb(jewels, gold, s * 0.128, 1.707, -0.055, 0.011, 0.011, 0.009);
   orb(jewels, brass, s * 0.127, 1.65, -0.055, 0.009, 0.013, 0.009);
 }
+// Chased leaf diadem with a central garnet.
+for (let i = -6; i <= 6; i++) {
+  let a = i * 0.214,
+    h = 0.048 + 0.118 * Math.exp(-abs(i) * 0.71);
+  let leaf = (u, t) => {
+    let b = a + (u - 0.5) * (0.234 - 0.219 * t + 0.07 * sin(pi * t)),
+      r =
+        0.156 +
+        0.025 * t * t +
+        0.008 * sin(pi * t) +
+        0.005 * (1 - abs(u * 2 - 1));
+    return [
+      sin(b) * r,
+      1.845 + h * t - 0.013 * abs(u * 2 - 1),
+      -cos(b) * r * 1.12,
+    ];
+  };
+  surface(jewels, i % 2 ? brass : 0xb77c39, leaf, 6, 7);
+  for (let u of [0, 0.5, 1])
+    wire(jewels, gold, (t) => leaf(u, t), u === 0.5 ? 0.0017 : 0.0028, 7);
+  orb(jewels, gold, ...leaf(0.5, 0.92), 0.004, 0.006, 0.004, 6);
+}
+orb(jewels, gold, 0, 1.875, -0.195, 0.023, 0.041, 0.009, 16);
+orb(jewels, 0x83040a, 0, 1.875, -0.203, 0.016, 0.028, 0.007, 12);
+for (let s of [-1, 1]) {
+  for (let i = 0; i < 3; i++)
+    ring(
+      jewels,
+      gold,
+      0.133 * s,
+      1.678,
+      -0.055 - i * 0.005,
+      0.029 + i * 0.004,
+      0.002,
+      0,
+      s * 0.7,
+      24,
+    );
+  strand(
+    jewels,
+    0x1a0d09,
+    [
+      [s * 0.105, 1.84, -0.11],
+      [s * 0.115, 1.77, -0.093],
+      [s * 0.111, 1.68, -0.083],
+      [s * 0.139, 1.608, -0.084],
+    ],
+    0.005,
+  );
+}
+orb(jewels, 0xc2290c, 0, 1.794, -0.153, 0.005, 0.025, 0.004, 9);
 bake(jewels);
 jewels.children[0].material = worked;
 bake(hair);
@@ -431,13 +552,13 @@ for (let row = 0; row < 8; row++) {
     let a = ((i + (row % 2) * 0.5) * tau) / n;
     let scale = orb(
       cuirass,
-      (row + i) % 4 ? 0x613a20 : 0x87562a,
+      (row + i) % 4 ? 0x17212c : 0x322729,
       r * sin(a),
       0.979 + row * 0.058,
       r * 0.72 * cos(a),
-      0.039,
-      0.058,
-      0.013,
+      0.033,
+      0.044,
+      0.009,
       8,
     );
     scale.rotation.set(-0.22, a, 0, "YXZ");
@@ -473,33 +594,149 @@ for (let j = 0; j < 16; j++) {
     5,
   );
 }
+// Scalloped breastplate, with a layered sun emblem.
+for (let j = 0; j < 3; j++) {
+  let bib = (u, v) => {
+    let a = (u - 0.5) * 3.3,
+      r = 0.387 - 0.023 * j - 0.029 * v + 0.014 * sin(pi * v);
+    return [
+      r * sin(a),
+      1.467 - 0.083 * j - 0.111 * v - 0.127 * cos(a),
+      -r * 0.79 * cos(a),
+    ];
+  };
+  surface(cuirass, [0x775032, 0x14282e, 0x303837][j], bib, 60, 8);
+  for (let t of [0, 0.89, 0.99])
+    wire(cuirass, gold, (u) => bib(u, t), t === 0.89 ? 0.002 : 0.005, 45);
+  for (let i = 1; i < 32; i++) {
+    let k = i / 32;
+    wire(
+      cuirass,
+      0xc99656,
+      (v) => bib(k + 0.011 * sin(pi * v), v * 0.8),
+      0.0028,
+      8,
+    );
+    orb(cuirass, gold, ...bib(k, 0.73), 0.006, 0.006, 0.006, 6);
+  }
+}
+for (let i = 0; i < 24; i++) {
+  let a = (tau * i) / 24;
+  let ray = orb(
+    cuirass,
+    i % 2 ? gold : 0xa87235,
+    0.092 * sin(a),
+    1.215 + 0.092 * cos(a),
+    -0.32,
+    0.011,
+    i % 2 ? 0.041 : 0.058,
+    0.009,
+    8,
+  );
+  ray.rotation.z = -a;
+}
+orb(cuirass, brass, 0, 1.215, -0.33, 0.079, 0.079, 0.024, 22);
+ring(cuirass, gold, 0, 1.215, -0.349, 0.067, 0.006);
+ring(cuirass, gold, 0, 1.215, -0.355, 0.039, 0.004);
+orb(cuirass, 0x9c0913, 0, 1.215, -0.355, 0.033, 0.033, 0.019, 12);
 bake(cuirass);
 cuirass.children[0].material = worked;
 for (let s of [-1, 1]) {
-  orb(torso, brass, s * 0.344, 1.414, 0, 0.174, 0.142, 0.21);
-  for (let j = 0; j < 3; j++)
-    rod(
-      torso,
-      gold,
-      s * 0.35,
-      1.36 + j * 0.047,
-      0,
-      0.154,
-      0.177,
-      0.024,
-      14,
-    ).scale.z = 1.24;
+  // Three overlapping plates, each with rolled edges and radial fluting.
+  for (let j = 0; j < 3; j++) {
+    let plate = (u, t) => {
+      let a = (u - 0.5) * 3.88,
+        r =
+          0.139 +
+          0.037 * t +
+          0.011 * sin(t * pi) -
+          0.009 * j +
+          0.004 * cos(32 * a) * sin(t * pi);
+      return [
+        s * (0.34 + r * cos(a)),
+        1.548 - 0.072 * j - 0.105 * t + 0.028 * cos(a) - 0.037 * cos(2 * a) * t,
+        1.22 * r * sin(a),
+      ];
+    };
+    surface(torso, j === 0 ? 0x93602d : 0x283237, plate, 56, 8);
+    for (let t of [0.04, 0.87, 1])
+      wire(
+        torso,
+        t === 0.87 ? brass : gold,
+        (u) => plate(u, t),
+        t === 1 ? 0.006 : 0.003,
+        38,
+      );
+    for (let k = 1; k < 15; k++)
+      orb(torso, gold, ...plate(k / 15, 0.75), 0.006, 0.006, 0.006, 6);
+  }
+  orb(torso, iron, s * 0.34, 1.44, 0, 0.145, 0.123, 0.17, 20);
   let upper = group(hero, s * 0.355, 1.4, 0),
     lower = group(hero),
     hand = group(hero);
-  rod(upper, skin, 0, 0.174, 0, 0.079, 0.115, 0.35);
-  rod(upper, gold, 0, 0.176, 0, 0.114, 0.117, 0.059);
-  rod(lower, skin, 0, 0.17, 0, 0.059, 0.086, 0.34);
-  rod(lower, brass, 0, 0.22, 0, 0.074, 0.1, 0.2);
-  rod(lower, gold, 0, 0.32, 0, 0.079, 0.079, 0.026);
+  orb(upper, skin, 0, 0.194, 0, 0.096, 0.193, 0.099, 18);
+  orb(upper, skin, 0, 0.339, 0, 0.078, 0.076, 0.078, 14);
+  for (let j = 0; j < 3; j++)
+    rod(
+      upper,
+      j === 1 ? iron : gold,
+      0,
+      0.143 + 0.024 * j,
+      0,
+      0.108,
+      0.107,
+      0.024,
+      28,
+    );
+  for (let k = 0; k < 20; k++) {
+    let a = (k * tau) / 20;
+    orb(
+      upper,
+      gold,
+      0.109 * sin(a),
+      0.167,
+      0.109 * cos(a),
+      0.008,
+      0.013,
+      0.008,
+      6,
+    );
+  }
+  rod(lower, skin, 0, 0.17, 0, 0.059, 0.086, 0.34, 24);
+  rod(lower, iron, 0, 0.201, 0, 0.068, 0.104, 0.247, 32);
+  for (let j = 0; j < 7; j++) {
+    let t = [0, 0.07, 0.11, 0.44, 0.83, 0.9, 1][j],
+      r = 0.105 - 0.036 * t;
+    rod(
+      lower,
+      j === 3 ? brass : gold,
+      0,
+      0.078 + t * 0.245,
+      0,
+      r,
+      r + 0.002,
+      0.009,
+      32,
+    );
+  }
+  for (let i = 0; i < 16; i++) {
+    let a = (i * pi) / 8;
+    wire(
+      lower,
+      0xa4753d,
+      (t) => {
+        let b = a + 0.19 * cos(t * tau),
+          r = 0.105 - 0.036 * t;
+        return [r * sin(b), 0.078 + t * 0.245, r * cos(b)];
+      },
+      0.003,
+      10,
+    );
+  }
   orb(hand, skin, 0, 0, 0, 0.063, 0.085, 0.061);
   for (let j = 0; j < 4; j++) {
     let y = 0.053 - j * 0.034;
+    orb(hand, skin, s * 0.024, y, -0.061, 0.023, 0.02, 0.022, 9);
     link(
       hand,
       skin,
@@ -543,19 +780,35 @@ for (let s of [-1, 1]) {
   bake(lower);
   arms.push([upper, lower, hand, s]);
 }
-for (let i = 0; i < 4; i++) {
-  let lace = ring(
-    torso,
-    red,
-    0,
-    1.456 + i * 0.018,
-    0,
-    0.18 - 0.016 * i,
-    0.037,
-    pi / 2,
-  );
-  lace.scale.x = 1.39;
-  lace.rotation.y = sin(i * 2) * 0.1;
+// Pleated wrap and embroidered selvage.
+let fold = (u, v) => {
+  let a = u * tau,
+    r =
+      0.118 +
+      0.138 * v +
+      0.009 * sin(v * 27 + a * 2) +
+      0.008 * cos(a * 7 + v * 3);
+  return [
+    r * 1.18 * sin(a),
+    1.555 - 0.139 * v - 0.108 * v * cos(a) + 0.021 * sin(2 * a + v),
+    -r * cos(a) * 1.1,
+  ];
+};
+surface(torso, red, fold, 70, 30);
+for (let v of [0.87, 0.96]) wire(torso, gold, (u) => fold(u, v), 0.003, 64);
+for (let i = 0; i < 35; i++) {
+  let a = (tau * i) / 35;
+  let fn = (u, t) => {
+    let b = a + (u - 0.5) * 0.163 * (1 - 0.72 * t * t),
+      r = 0.24 + 0.127 * t + 0.016 * sin(pi * u);
+    return [
+      r * sin(b),
+      0.957 - t * (0.34 + 0.058 * cos(2 * b)) - 0.015 * sin(pi * u),
+      0.94 * r * cos(b),
+    ];
+  };
+  surface(torso, i % 2 ? 0x412523 : 0x2c1919, fn, 5, 5);
+  wire(torso, 0xb98342, (u) => fn(u, 0.945), 0.004, 5);
 }
 bake(torso);
 torso.children[0].material = worked;
@@ -611,12 +864,12 @@ function clip(title, poses) {
       let ue = V(s * 0.477, 1.13, -0.168),
         hand = V(s * 0.37, 1.28, -0.44);
       if (s === 1) {
-        ue.lerp(V(0.59, 1.55, 0.16), draw);
+        ue.lerp(V(0.591, 1.342, 0.148), draw);
         hand.x = 0.18;
-        hand.lerp(V(0.135, 1.628, -0.188), draw);
+        hand.lerp(V(0.135, 1.473, -0.232), draw);
       } else {
         ue.lerp(V(-0.372, 1.42, -0.32), draw);
-        hand.lerp(V(-0.259, 1.49, -0.655), draw);
+        hand.lerp(V(-0.259, 1.393, -0.655), draw);
       }
       ue.lerp(V(s * 0.55, 1.775, -0.21), high);
       hand.lerp(V(s * 0.54, 2.215, -0.19), high);
@@ -676,9 +929,44 @@ mixer.clipAction(clips[0]).play();
 mixer.update(0);
 await MeshoptEncoder.ready;
 const io = new NodeIO()
-  .registerExtensions([EXTMeshoptCompression])
+  .registerExtensions([KHRMeshQuantization, EXTMeshoptCompression])
   .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+let recurved = group();
+for (let side of [-1, 1]) {
+  const curve = (t) => [0, side * t * 0.943, 0.34 * t * t - 0.167 * t ** 8];
+  for (let i = 0; i < 44; i++) {
+    let r = (t) =>
+      0.014 + 0.019 * (1 - t) + 0.011 * Math.exp(-((t - 0.87) ** 2) / 0.002);
+    let c =
+      i < 6 || i > 38 || i % 9 === 0 ? gold : i % 9 === 1 ? brass : 0x261a1b;
+    link(
+      recurved,
+      c,
+      curve(i / 44),
+      curve((i + 1) / 44),
+      r(i / 44),
+      r((i + 1) / 44),
+      12,
+    );
+  }
+  for (let d of [-1, 1])
+    wire(
+      recurved,
+      gold,
+      (t) => {
+        let [x, y, z] = curve(t);
+        return [d * 0.014, y, z - 0.026 + 0.016 * t];
+      },
+      0.004,
+      42,
+    );
+  orb(recurved, gold, ...curve(1), 0.022, 0.023, 0.022, 10);
+}
+bake(recurved);
+recurved.children[0].material = worked;
+name(recurved, "Recurve");
 for (let [model, animations, file] of [
+  [recurved, [], "recurve"],
   [hero, clips, "abhimanyu"],
   [wheelset, [], "ratha"],
 ]) {
@@ -688,7 +976,12 @@ for (let [model, animations, file] of [
     trs: true,
   });
   const doc = await io.readBinary(new Uint8Array(bin));
-  await doc.transform(weld(), dedup(), prune());
+  await doc.transform(
+    weld(),
+    dedup(),
+    prune(),
+    quantize({ quantizePosition: 16, quantizeNormal: 10 }),
+  );
   doc
     .createExtension(EXTMeshoptCompression)
     .setRequired(true)

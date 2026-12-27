@@ -10,9 +10,13 @@ Choose Play the Journey for one continuous pass, or Infinite Zoom to keep return
 
 Pinch or tap Free Camera to pause the journey. Drag to change elevation and azimuth. Pinch, scroll or use the slider to move closer. Use two fingers to pan or hold Shift and drag with a mouse. Choose Archer, Chariot or Formation to refocus. Back to Story restores your reading position and previous playback state.
 
+## Rendering
+
+A shadow camera follows the archer. The renderer uses a depth texture to soften the background at short focal distances and a full-screen pass for colour grading. The drawing buffer adapts to slow frames.
+
 ## Assets
 
-The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The head uses a modified base mesh. The archer model includes articulated Ready, TakeAim and Heave clips. The chariot has independent wheel nodes driven by distance travelled. Terrain sampling controls the carriage pitch, roll and horse heights. The ranks, windblown cloth, dust and debris are generated at runtime.
+The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The head uses a modified base mesh. The archer wears a leaf diadem, overlapping shoulder plates, fluted bracers and a sun breastplate. The model includes articulated Ready, TakeAim and Heave clips. The recurve bow has a live string driven by the wrist positions. The chariot has independent wheel nodes driven by distance travelled. Terrain sampling controls the carriage pitch, roll and horse heights. The wheel lifted by Abhimanyu and the wheel at dusk share the chariot mesh. The ranks, windblown cloth, dust and debris are generated at runtime.
 
 The following assets are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
@@ -20,7 +24,7 @@ The following assets are released under [CC0](https://creativecommons.org/public
 - [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky), tone-mapped for the sky and reflections.
 - [Metal Plate](https://polyhaven.com/a/metal_plate) and [Brown Leather](https://polyhaven.com/a/brown_leather) from Poly Haven, selected texture maps converted to WebP.
 - [White Horse by Quaternius](https://poly.pizza/m/bEdE4rmZy9) with Idle, Walk and Gallop animations, optimized for web delivery.
-- [Bow by CreativeTrio](https://poly.pizza/m/H6vbuPvWtg).
+- [Bow by CreativeTrio](https://poly.pizza/m/H6vbuPvWtg), retained from the earlier version. The current scene uses the custom recurve model.
 - [Quiver by CreativeTrio](https://poly.pizza/m/3PTJlHnOfU).
 - [Dry Ground 01 from Poly Haven](https://polyhaven.com/a/dry_ground_01), converted for the clay and crack layers.
 - [Gravelly Sand from Poly Haven](https://polyhaven.com/a/gravelly_sand), diffuse and OpenGL normal maps converted to WebP.

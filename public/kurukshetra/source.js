@@ -43,21 +43,80 @@ async function start() {
     skipped = 0,
     slow = 0;
   let narrow = false,
-    scale = software ? 0.64 : 1;
+    scale = software ? 0.84 : 1;
   function resize() {
     narrow = innerWidth <= innerHeight;
     cam.aspect = innerWidth / innerHeight;
     cam.fov = narrow ? 61 : 48;
     cam.updateProjectionMatrix();
     render.setPixelRatio(
-      min(
-        devicePixelRatio,
-        1.45,
-        Math.sqrt(1550000 / innerWidth / innerHeight),
-      ) * scale,
+      min(devicePixelRatio, 2, Math.sqrt(1550000 / innerWidth / innerHeight)) *
+        scale,
     );
     render.setSize(innerWidth, innerHeight);
   }
+  // Use scene depth to keep the subject sharp during the close passes.
+  const screen = new T.Scene(),
+    flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const targetDepth = new T.DepthTexture(1, 1, T.UnsignedInt248Type);
+  targetDepth.format = T.DepthStencilFormat;
+  const film = new T.WebGLRenderTarget(1, 1, {
+    colorSpace: T.SRGBColorSpace,
+    depthTexture: targetDepth,
+    stencilBuffer: true,
+  });
+  const lens = { value: 1 },
+    pixel = { value: new T.Vector2() };
+  screen.add(
+    new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.ShaderMaterial({
+        uniforms: {
+          raw: { value: film.texture },
+          depth: { value: targetDepth },
+          lens,
+          pixel,
+        },
+        vertexShader:
+          "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+        fragmentShader: `varying vec2 v;uniform sampler2D raw,depth;uniform float lens;uniform vec2 pixel;
+ void main(){
+ float z=.065/(1.-texture2D(depth,v).r*(1.-.065/520.));
+ float nearShot=1.-smoothstep(1.9,6.5,lens);
+ float coc=smoothstep(.12,.81,abs(z-lens)/max(z,.01))*nearShot;
+ vec3 c=texture2D(raw,v).rgb;
+ if(coc>.025){
+ vec2 dir=vec2(1.,0.);
+ for(int i=0;i<15;i++){
+ dir=mat2(-.737,.675,-.675,-.737)*dir;
+ vec2 offset=dir*sqrt(float(i)+1.)*pixel*(1.8*coc);
+ c+=texture2D(raw,v+offset).rgb;
+ }c*=.0625;
+ }
+ float lum=dot(c,vec3(.25,.67,.08));
+ c=mix(vec3(lum),c,.90);
+ c=pow(max(c,vec3(0.)),vec3(1.13,1.13,1.11))*1.11;
+ c+=vec3(.003,.013,.021)*(1.-smoothstep(.015,.16,lum));
+ c*=1.-.45*dot(v-.5,v-.5);
+ vec3 outCol=linearToOutputTexel(vec4(c,1.)).rgb;
+ gl_FragColor=vec4(outCol+(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5)*.014,1.);
+ }`,
+      }),
+    ),
+  );
+  function shoot() {
+    const w = gl.drawingBufferWidth,
+      h = gl.drawingBufferHeight;
+    if (film.width !== w || film.height !== h) {
+      film.setSize(w, h);
+      pixel.value.set(1 / w, 1 / h);
+    }
+    render.setRenderTarget(film);
+    render.render(scene, cam);
+    render.setRenderTarget(null);
+    render.render(screen, flat);
+  }
+
   resize();
   addEventListener("resize", resize);
   const time = { value: 0 },
@@ -81,30 +140,30 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
  ${noise}
  void main(){
  vec3 d=normalize(v);float y=max(0.,d.y);
- vec3 s=normalize(vec3(-.37,.153-.058*sunset,-1.));float r=distance(d,s);
+ vec3 s=normalize(vec3(-1.05,.447-.058*sunset,1.));float r=distance(d,s);
  vec2 uv=vec2(atan(d.x,-d.z)/6.283185+.666,.5107+(asin(d.y)-.15+.055*sunset)*.31831);
  vec3 sampleCol=texture2D(pano,uv).rgb;
  float l=smoothstep(.23,.96,dot(sampleCol,vec3(.28,.58,.14)));
- vec3 horizon=mix(vec3(.99,.675,.34),vec3(.84,.255,.14),sunset);
- vec3 col=mix(vec3(.115,.144,.19),vec3(.49,.34,.30),smoothstep(.03,.52,l));
+ vec3 horizon=mix(vec3(.96,.54,.27),vec3(.84,.255,.14),sunset);
+ vec3 col=mix(vec3(.043,.10,.145),vec3(.25,.29,.33),smoothstep(.03,.52,l));
  col=mix(col,horizon,smoothstep(.47,.85,l));col=mix(col,vec3(1.,.90,.69),smoothstep(.84,1.,l));
- col*=mix(1.,.67,sunset);col+=exp(-r*4.2)*vec3(.52,.29,.08);
+ col*=mix(1.,.67,sunset);col+=exp(-r*3.5)*vec3(.72,.38,.095);
  col+=vec3(.47,.48,.32)*exp(-r*11.);
- col=mix(col,vec3(1.,1.,.87),1.-smoothstep(.064,.067,r));
+ col=mix(col,vec3(1.,1.,.87),1.-smoothstep(.112,.118,r));
  for(int i=0;i<3;i++){
  float f=float(i);float m=fb(d.xz*vec2(12.,14.)+f*37.)*(.108-.022*f)-.025;
  col=mix(col,mix(horizon,vec3(.17,.10,.095),.16+.155*f),1.-smoothstep(m,m+.004,d.y));}
  col=mix(col,horizon,.8*(1.-smoothstep(-.02,.066,d.y)));
- gl_FragColor=vec4(col+(hash(gl_FragCoord.xy)-.5)*.012,1.);}`,
+ gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2))+(hash(gl_FragCoord.xy)-.5)*.003,1.);}`,
     }),
   );
   scene.add(sky);
-  scene.fog = new T.FogExp2(0xe79347, 0.014);
-  const light = new T.DirectionalLight(0xffda92, 4.7),
-    fill = new T.HemisphereLight(0xffe0b6, 0xb06850, 1.36),
-    rim = new T.DirectionalLight(0xb9d2ff, 1.05);
-  light.position.set(-5, 6, -16);
-  rim.position.set(-5, 5, 4);
+  scene.fog = new T.FogExp2(0xd69a66, 0.014);
+  const light = new T.DirectionalLight(0xffd999, 4.7),
+    fill = new T.HemisphereLight(0xb6dafe, 0x804336, 1.36),
+    rim = new T.DirectionalLight(0xff922f, 1.05);
+  light.position.set(7, 7, -9);
+  rim.position.set(-5, 3, 8);
   scene.add(light, fill, rim);
   const gold = 0xffcb6d,
     brass = 0x9b5726,
@@ -131,18 +190,35 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   const worked = new T.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.62,
-    roughness: 0.73,
+    roughness: 0.88,
     roughnessMap: wear,
     normalMap: hammer,
-    normalScale: new T.Vector2(0.48, 0.48),
+    normalScale: new T.Vector2(0.3, 0.3),
     side: T.DoubleSide,
   });
 
   const reflect = new T.TextureLoader().load("sky.webp");
   reflect.colorSpace = T.SRGBColorSpace;
   reflect.mapping = T.EquirectangularReflectionMapping;
+  worked.onBeforeCompile = (shader) => {
+    shader.uniforms.patina = { value: wear };
+    shader.vertexShader =
+      "varying vec3 localP;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nlocalP=position;",
+      );
+    shader.fragmentShader =
+      "uniform sampler2D patina;varying vec3 localP;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+ float pat=texture2D(patina,(localP.xy+localP.z*vec2(.59,.73))*7.).g;
+ diffuseColor.rgb*=.43+.96*pat;`,
+      );
+  };
   worked.envMap = reflect;
-  worked.envMapIntensity = 1.3;
+  worked.envMapIntensity = 1.65;
   const hide = new T.MeshStandardMaterial({
     color: 0x26181a,
     roughness: 0.62,
@@ -251,14 +327,14 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       ease(
         (r - 50 - 19 * ease((z - 47) / 7) * (1 - ease((abs(x) - 11) / 5))) / 29,
       ) *
-        (3.6 +
-          1.7 * sin(x * 0.14 + z * 0.18) +
+        (2.4 +
+          1.15 * sin(x * 0.14 + z * 0.18) +
           1.24 * sin(z * 0.21 - x * 0.25) +
           1.63 * cos(x * 0.07 + z * 0.3) +
           0.39 * sin(x * 0.63 - z * 0.37)) +
       ease((r - 78) / 48) *
-        (6.4 +
-          4.1 * sin(z * 0.063 + x * 0.11) +
+        (3.6 +
+          2.5 * sin(z * 0.063 + x * 0.11) +
           3.3 * cos(x * 0.085 - z * 0.17))
     );
   }
@@ -319,7 +395,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
  float gleam=pow(max(0.,dot(normalize(wp-cameraPosition),normalize(vec3(-.24,-.25,-1.)))),15.);
  c+=gleam*vec3(.68,.396,.173)*q*(.37+.76*grain.r);
  vec3 fog=mix(vec3(.94,.645,.345),vec3(.62,.26,.15),sunset);
- c=mix(c*(1.-sunset*.52),fog,1.-exp(-.000105*d*d*(1.-.984*smoothstep(20.,110.,cameraPosition.y))));gl_FragColor=vec4(c,1.);}`,
+ c=mix(c*(1.-sunset*.52),fog,1.-exp(-.000105*d*d*(1.-.984*smoothstep(20.,110.,cameraPosition.y))));gl_FragColor=vec4(pow(max(c,vec3(.0)),vec3(2.2)),1.);}`,
     }),
   );
   ground.rotation.x = -pi / 2;
@@ -752,20 +828,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       far.geometry.attributes.row.needsUpdate =
         true;
   }
-  function wheel(g, r) {
-    ring(g, black, 0, 0, 0, r, 0.074);
-    ring(g, gold, 0, 0, 0.052, r, 0.028);
-    ring(g, brass, 0, 0, 0, r - 0.087, 0.044);
-    for (let i = 0; i < 14; i++) {
-      let a = (i * tau) / 14,
-        x = sin(a),
-        y = cos(a);
-      link(g, brass, [0, 0, 0], [r * x, r * y, 0], 0.062, 0.029);
-      orb(g, gold, x * r, y * r, 0.055, 0.042, 0.042, 0.042, 6);
-    }
-    rod(g, brass, 0, 0, 0, 0.18, 0.18, 0.3, 16, pi / 2);
-    rod(g, gold, 0, 0, 0.19, 0.04, 0.14, 0.14, 12, pi / 2);
-    bake(g);
+  function wheel(parent, radius) {
+    const model = wheels[0].clone();
+    model.position.set(0, 0, 0);
+    model.rotation.set(0, 0, 0);
+    model.scale.multiplyScalar(radius / 0.76);
+    parent.add(model);
   }
   const horses = [],
     rig = group(),
@@ -789,14 +857,39 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   for (let root of [warrior.scene, vehicle.scene])
     root.traverse((o) => {
       if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+
       if (o.material.name === "Bronze") o.material = worked;
+      if (o.material.name === "Lacquer") o.material = worked;
+      if (
+        o.material.vertexColors &&
+        o.material !== worked &&
+        o.geometry.attributes.uv
+      ) {
+        o.material.roughness = 0.8;
+      }
       if (o.material.name === "Leather") o.material = hide;
     });
+  render.shadowMap.enabled = true;
+  render.shadowMap.type = T.PCFSoftShadowMap;
+  light.castShadow = true;
+  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.normalBias = 0.006;
+  light.shadow.bias = -0.00036;
+  Object.assign(light.shadow.camera, {
+    left: -1.8,
+    right: 1.8,
+    top: 1.8,
+    bottom: -1.8,
+    near: 8,
+    far: 19,
+  });
+  light.shadow.camera.updateProjectionMatrix();
+  scene.add(light.target);
   const farHead = orb(hero, black, 0, 1.76, 0, 0.15, 0.205, 0.167),
     bow = group(part("HandL")),
     raised = group(hero);
   wheel(raised, 1.05);
-  raised.children[0].material = worked;
   const channel = new T.AnimationMixer(warrior.scene);
   const [ready, aiming, heave] = ["Ready", "TakeAim", "Heave"].map((name) => {
     let action = channel.clipAction(
@@ -843,7 +936,17 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       }),
     );
   }
-  prop("bow", bow, -pi / 2, 0, 0, 0, 0, 0.12, 1.88);
+  assets.push(
+    loader.loadAsync("recurve.glb").then(({ scene: m }) => {
+      m.traverse((n) => {
+        if (n.isMesh) n.material = worked;
+      });
+      bow.add(m);
+    }),
+  );
+  const string = [-1, 1].map((side) =>
+    link(bow, 0xe3c997, [0, 0, 0], [0, 1, 0], 0.0024),
+  );
   prop("quiver", quiver, pi / 2, 0, -0.64, 0.17, 1.43, 0.27, 1.19);
   assets.push(
     loader.loadAsync("horse.glb").then(({ scene: model, animations }) => {
@@ -856,11 +959,58 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         h.traverse((n) => {
           if (n.isMesh) {
             n.frustumCulled = false;
+            n.material = n.material.clone();
             n.material.roughness = 0.66;
             n.material.metalness = 0.08;
-            if (n.material.name === "Main") n.material.color.setHex(0xfff0da);
+            if (n.material.name === "Main")
+              n.material.color.setHex(side === 1 ? 0xe8d6bb : 0x674232);
+            if (side < 0 && n.material.name === "Hair")
+              n.material.color.setHex(0x271a1a);
+            if (side === -1) {
+              const { position, normal } = n.geometry.attributes,
+                smoothed = new Map(),
+                ids = [];
+              for (let i = 0; i < position.count; i++) {
+                let key = V()
+                  .fromBufferAttribute(position, i)
+                  .toArray()
+                  .map((x) => Math.round(x * 1e6))
+                  .join("/");
+                if (!smoothed.has(key)) smoothed.set(key, V());
+                ids.push(
+                  smoothed.get(key).add(V().fromBufferAttribute(normal, i)),
+                );
+              }
+              ids.forEach((v, i) => {
+                v.normalize();
+                normal.setXYZ(i, v.x, v.y, v.z);
+              });
+              normal.needsUpdate = true;
+            }
           }
         });
+        const harness = group(h.getObjectByName("Head"));
+        harness.scale.setScalar(1 / 51.6);
+        for (let y of [0.046, 0.383]) {
+          let r = y > 0.3 ? 0.119 : 0.182;
+          ring(harness, 0x381916, 0, y, 0, r, 0.019, pi / 2).scale.x = 0.86;
+          for (let s of [-1, 1])
+            ring(harness, gold, 0, y + s * 0.017, 0, r, 0.005, pi / 2).scale.x =
+              0.86;
+        }
+        for (let s of [-1, 1]) {
+          link(
+            harness,
+            0x3f2216,
+            [s * 0.157, -0.106, 0],
+            [s * 0.098, 0.427, 0],
+            0.019,
+          );
+          orb(harness, gold, s * 0.157, 0.043, 0, 0.022, 0.057, 0.057, 15);
+          ring(harness, gold, s * 0.118, 0.39, 0, 0.052, 0.009, 0, pi / 2);
+        }
+        bake(harness);
+        harness.children[0].material = worked;
         let mixer = new T.AnimationMixer(h),
           acts = ["Idle", "Walk", "Gallop"].map((name) =>
             mixer.clipAction(animations.find((a) => a.name === name)).play(),
@@ -948,6 +1098,8 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   scarf.material.normalScale.set(0.3, 0.3);
   function pose(t, lift) {
     const draw =
+      (1 - ease(p * 3) + ease((p - 8.5) * 2)) *
+        (0.907 + 0.032 * sin(t * 1.62)) +
       ease((p - 2.13) / 0.65) * (1 - ease((p - 3.2) / 0.28)) +
       ease((p - 3.63) / 0.62) * (1 - ease((p - 4.37) / 0.21));
     const liftTime = p > 8.5 ? 0 : ease((p - 6.57) / 0.48);
@@ -962,6 +1114,19 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     raised.visible = liftTime >= 0.18;
     bow.rotation.z = 0.27 * (1 - draw);
     bow.rotation.x = 0.07 * sin(3 * t) * (1 - draw);
+    let pull = part("HandR")
+      .position.clone()
+      .sub(part("HandL").position)
+      .applyQuaternion(bow.quaternion.clone().invert());
+    let center = V(0, 0, 0.173).lerp(pull, ease((draw - 0.13) / 0.38));
+    for (let i = 0; i < 2; i++) {
+      let end = V(0, (i * 2 - 1) * 0.943, 0.173),
+        line = string[i],
+        d = end.clone().sub(center);
+      line.position.copy(end).lerp(center, 0.5);
+      line.scale.y = d.length();
+      line.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+    }
     arrow.visible = draw > 0.43;
     arrow.quaternion.setFromUnitVectors(
       V(0, 0, -1),
@@ -981,7 +1146,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       }
     }
     let grip = part("HandL").position;
-    raised.position.set(0, grip.y + 0.052, grip.z - 0.64 * sin(liftTime * pi));
+    raised.position.set(0, grip.y + 0.082, grip.z - 0.64 * sin(liftTime * pi));
     raised.rotation.x = mix(0.04, 1.29, ease((liftTime - 0.53) / 0.47));
     const a = scarf.geometry.attributes.position;
     for (let j = 0; j < a.count; j++) {
@@ -1029,6 +1194,22 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     }),
   );
   scene.add(dust);
+  const sparks = new T.BufferGeometry(),
+    embers = new Float32Array(190 * 3);
+  sparks.setAttribute("position", new T.BufferAttribute(embers, 3));
+  let fire = new T.Points(
+    sparks,
+    new T.PointsMaterial({
+      map: soft,
+      color: 0xff8117,
+      size: 0.033,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  fire.frustumCulled = false;
+  rig.add(fire);
   let clouds = [];
   for (let i = 0; i < (software ? 13 : 30); i++) {
     let puff = new T.Sprite(
@@ -1543,7 +1724,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   };
   // Camera keys are relative to the axle. Unwrapped azimuth keeps the reverse journey exact.
   let shots = [
-    [57, 6.1, 0.49, 0.015, 56.8, 1.7, 4],
+    [57, 1.91, 2.47, 0.015, 57, 2.51, 4],
     [57, 82, 0, 1.12, 0, 0, 1],
     [57, 7.35, 0.99, 0.1, 55.9, 1.56, 0.05],
     [50, 7.8, 0.28, 0.27, 49, 1.5, 1.3],
@@ -1574,14 +1755,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   wheel(wreck, 1.05);
   wreck.rotation.set(0.15, -0.55, -0.14);
   wreck.position.set(0, 0.64, 0);
-  wreck.children[0].material = worked;
   const projections = [],
     floorPlane = new T.Plane(V(0, 1, 0), -0.027),
     sunVector = new T.Vector4(-0.37, 0.62, -1, 0);
   for (let parent of [cart, ...wheels, torso, raised, wreck]) {
     parent.traverse((mesh) => {
-      if (!mesh.isMesh || (parent === cart && mesh !== cart.children[0]))
-        return;
+      if (!mesh.isMesh || (parent === cart && mesh.material === hide)) return;
       let cast = new ShadowMesh(mesh);
       cast.material.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader.replace(
@@ -1604,7 +1783,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       projections.push([cast, parent]);
     });
   }
-  const g1 = new T.Color(0xe79347),
+  const g1 = new T.Color(0xd69a66),
     g2 = new T.Color(0x9b4630);
   // Shape-preserving cubic interpolation keeps the chariot moving through passage boundaries.
   function sample(i, u, j) {
@@ -1687,8 +1866,8 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     lastDraw = now;
     if (elapsed > 43) slow++;
     else slow = max(0, slow - 1);
-    if (slow > 10 && scale > 0.61) {
-      scale = max(0.58, scale * 0.88);
+    if (slow > 10 && scale > 0.61 && (!software || playing || drag)) {
+      scale = max(0.6, scale * 0.88);
       slow = 0;
       resize();
     }
@@ -1697,6 +1876,10 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       a = read(2) + yaw,
       b = min(1.48, max(0.035, read(3) + tilt)),
       focus = V(0, read(5), read(4));
+    if (p < 1) {
+      focus.z = 57 * (1 - ease((p - 0.17) / 0.83));
+      r = 1.91 + 80.09 * ease(p ** 1.24);
+    }
     if (p > 8.5) z = 57;
     let lift = ease((p - 6.64) / 0.23),
       end = p > 8.5 ? 0 : ease((p - 7.35) / 0.65);
@@ -1723,13 +1906,13 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         focus.lerp(V(0, 0.64, 0), exit);
         cam.position.lerp(V(-0.12, 0.66, 0.19), exit);
       } else {
-        let open = V(0, 1.7, 56.8),
-          ar = 6.1 * (narrow ? 1.33 : 1);
+        let open = V(0, 2.51, 57),
+          ar = 1.91 * (narrow ? 1.33 : 1);
         focus.set(1.025, 0.81, 57).lerp(open, entry);
         cam.position
           .set(1.29, 0.81, 57)
           .lerp(
-            open.clone().add(V(sin(0.49) * ar, 0.035 * ar, cos(0.49) * ar)),
+            open.clone().add(V(sin(2.47) * ar, 0.035 * ar, cos(2.47) * ar)),
             entry,
           );
         cam.fov -= entry * 5;
@@ -1761,6 +1944,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       cam.position.y,
       elevation(cam.position.x, cam.position.z) + 0.33,
     );
+    cam.position.y -= 0.32 * (1 - ease(p * 3) + entry) * (1 - orbit);
     cam.lookAt(focus);
     let offset = (1 - ease(p) + entry) * (1 - orbit);
     cam.setViewOffset(
@@ -1778,12 +1962,16 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       orbit * ease((distance - 15) / 53),
     );
     scene.fog.color.copy(g1).lerp(g2, end);
-    light.intensity = 3.55 - end * 2.35;
-    fill.intensity = 1.12 - end * 0.61;
-    rim.intensity = 0.9 + 0.3 * orbit;
+    light.intensity = 3.8 - end * 2.35;
+    fill.intensity = 1.23 - end * 0.61;
+    rim.intensity = 3.4 - end * 1.2;
     let leftY = elevation(-1.025, z),
       rightY = elevation(1.025, z);
     rig.position.set(0, (leftY + rightY) / 2, z);
+    light.target.position.set(0, rig.position.y + 2 - lift, z);
+    light.position.copy(light.target.position).add(V(7, 7, -9));
+    light.shadow.autoUpdate = cam.position.distanceTo(focus) < 13;
+    light.shadow.needsUpdate = light.shadow.autoUpdate;
     let slope = (elevation(0, z + 1) - elevation(0, z - 1)) * 0.5,
       roll = Math.atan2(rightY - leftY, 2.05);
     cart.rotation.set(-slope, 0, roll);
@@ -1835,7 +2023,18 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     animateTeam(run, run - prevRun, min(0.24, elapsed * 0.001));
     prevRun = run;
     pose(t, p > 8.5 ? 0 : lift);
-    head.rotation.y = 0.09 * sin(t * 0.66) + 0.26 * sin(p * 2.1);
+    head.rotation.y =
+      -0.19 * (1 - ease(p) + entry) +
+      0.068 * sin(t * 0.66) +
+      0.26 * sin(min(p, 8) * 2.1) * (1 - entry);
+    for (let i = 0; i < 190; i++) {
+      let q = (t * (0.08 + 0.025 * sin(i)) + i * 0.618) % 1;
+      embers[i * 3] = 3 * sin(i * 771) + 0.44 * cos(6 * q + i) - q;
+      embers[i * 3 + 1] = 4 * q;
+      embers[i * 3 + 2] = 2 * cos(i * 275) + 0.95 + sin(q * 4 + i) * 0.2;
+    }
+    sparks.attributes.position.needsUpdate = true;
+    fire.visible = !gone && cam.position.distanceTo(focus) < 12;
     dust.position.set(sin(t * 0.32) * 2, 0.3 * sin(t * 0.6), 0);
     for (let [m, x, h] of clouds) {
       m.position.set(x + 5 * sin(t * 0.19 + h), 1, h);
@@ -1882,7 +2081,8 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       }
     }
     updateRanks();
-    render.render(scene, cam);
+    lens.value = cam.position.distanceTo(focus);
+    shoot();
     sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
     if ($("#load")) $("#load").remove();
