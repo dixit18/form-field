@@ -4,14 +4,21 @@ An interactive retelling of the thirteenth day at Kurukshetra by Dixit Parmar. D
 
 ## Reading
 
-Choose Play the Journey for one continuous pass, or Infinite Zoom to keep returning through the wheel. Pause and resume in the bottom bar. Swipe up, spread your fingers or scroll down to travel. Reverse the gesture to go back. Drag sideways to orbit. Use Ride Along in passages II–V to see the ranks from the chariot. The contents menu, progress markers and keyboard arrows are optional shortcuts.
+Choose Play the Journey for one continuous pass, or Infinite Zoom to keep returning through the wheel. Pause and resume in the bottom bar. Swipe up or scroll down to travel. Reverse the gesture to go back. Drag sideways to orbit. Use Ride Along in passages II–V to see the ranks from the chariot. The contents menu, progress markers and keyboard arrows are optional shortcuts.
+
+## Free camera
+
+Pinch or tap Free Camera to pause the journey. Drag to change elevation and azimuth. Pinch, scroll or use the slider to move closer. Use two fingers to pan or hold Shift and drag with a mouse. Choose Archer, Chariot or Formation to refocus. Back to Story restores your reading position and previous playback state.
 
 ## Assets
 
-The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The geometry for Abhimanyu, the chariot and the armies is generated in the scene.
+The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The head uses a modified base mesh. The armour, hair, chariot and armies are built in the scene.
 
 The following assets are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
+- [MakeHuman base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj), a modified head with vertex colours, exported to GLB.
+- [Belfast Sunset (Pure Sky)](https://polyhaven.com/a/belfast_sunset_puresky), tone-mapped for the sky and reflections.
+- [Metal Plate](https://polyhaven.com/a/metal_plate) and [Brown Leather](https://polyhaven.com/a/brown_leather) from Poly Haven, selected texture maps converted to WebP.
 - [White Horse by Quaternius](https://poly.pizza/m/bEdE4rmZy9) with Idle, Walk and Gallop animations, optimized for web delivery.
 - [Bow by CreativeTrio](https://poly.pizza/m/H6vbuPvWtg).
 - [Quiver by CreativeTrio](https://poly.pizza/m/3PTJlHnOfU).

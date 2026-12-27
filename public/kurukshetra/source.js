@@ -39,7 +39,7 @@ let lastDraw = -1000,
   skipped = 0,
   slow = 0;
 let narrow = false,
-  scale = software ? 0.59 : 1;
+  scale = software ? 0.64 : 1;
 function resize() {
   narrow = innerWidth <= innerHeight;
   cam.aspect = innerWidth / innerHeight;
@@ -61,31 +61,34 @@ float hash(vec2 p){return fract(sin(dot(mod(p,233.),vec2(127.1,311.7)))*43758.54
 float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);}
 float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p*9.1)*.07;}`;
+const pano = new T.TextureLoader().load("sky.webp");
+pano.wrapS = T.RepeatWrapping;
 const sky = new T.Mesh(
   new T.SphereGeometry(390, 40, 24),
   new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { time, sunset },
+    uniforms: { time, sunset, pano: { value: pano } },
     vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 v;uniform float time,sunset;
+    fragmentShader: `varying vec3 v;uniform float time,sunset;uniform sampler2D pano;
  ${noise}
  void main(){
  vec3 d=normalize(v);float y=max(0.,d.y);
- vec3 s=normalize(vec3(-.37,.153-.058*sunset,-1.));
- float r=distance(d,s);
- vec3 horizon=mix(vec3(1.,.695,.35),vec3(.92,.32,.13),sunset);
- vec3 col=mix(horizon,mix(vec3(.083,.115,.155),vec3(.055,.065,.14),sunset),smoothstep(.0,.59,y));
- vec2 p=d.xz/(y+.09)*vec2(.8,1.5);p.x+=time*.003;
- float clouds=fb(p*2.+fb(p*3.));
- col=mix(col,col*vec3(.52,.42,.42),smoothstep(.41,.76,clouds)*smoothstep(.02,.17,y));
- col+=vec3(.46,.25,.10)*exp(-r*3.4)+vec3(.51,.53,.29)*exp(-r*9.);
- col=mix(col,vec3(1.,1.,.85),1.-smoothstep(.106,.109,r));
- for(int i=0;i<4;i++){
- float f=float(i);float m=fb(d.xz*vec2(12.,14.)+f*37.)*(.154-.026*f)-.025;
+ vec3 s=normalize(vec3(-.37,.153-.058*sunset,-1.));float r=distance(d,s);
+ vec2 uv=vec2(atan(d.x,-d.z)/6.283185+.666,.5107+(asin(d.y)-.15+.055*sunset)*.31831);
+ vec3 sampleCol=texture2D(pano,uv).rgb;
+ float l=smoothstep(.23,.96,dot(sampleCol,vec3(.28,.58,.14)));
+ vec3 horizon=mix(vec3(.99,.675,.34),vec3(.84,.255,.14),sunset);
+ vec3 col=mix(vec3(.115,.144,.19),vec3(.49,.34,.30),smoothstep(.03,.52,l));
+ col=mix(col,horizon,smoothstep(.47,.85,l));col=mix(col,vec3(1.,.90,.69),smoothstep(.84,1.,l));
+ col*=mix(1.,.67,sunset);col+=exp(-r*4.2)*vec3(.52,.29,.08);
+ col+=vec3(.47,.48,.32)*exp(-r*11.);
+ col=mix(col,vec3(1.,1.,.87),1.-smoothstep(.064,.067,r));
+ for(int i=0;i<3;i++){
+ float f=float(i);float m=fb(d.xz*vec2(12.,14.)+f*37.)*(.108-.022*f)-.025;
  col=mix(col,mix(horizon,vec3(.17,.10,.095),.16+.155*f),1.-smoothstep(m,m+.004,d.y));}
- col=mix(col,horizon, .68*(1.-smoothstep(-.02,.07,d.y)));
- gl_FragColor=vec4(col+(hash(gl_FragCoord.xy)-.5)*.016,1.);}`,
+ col=mix(col,horizon,.8*(1.-smoothstep(-.02,.066,d.y)));
+ gl_FragColor=vec4(col+(hash(gl_FragCoord.xy)-.5)*.012,1.);}`,
   }),
 );
 scene.add(sky);
@@ -96,11 +99,11 @@ const light = new T.DirectionalLight(0xffda92, 4.7),
 light.position.set(-5, 6, -16);
 rim.position.set(-5, 5, 4);
 scene.add(light, fill, rim);
-const gold = 0xffbb46,
-  brass = 0xaf6023,
-  iron = 0x31262a,
+const gold = 0xffcb6d,
+  brass = 0x9b5726,
+  iron = 0x1c2531,
   black = 0x120f16,
-  red = 0xba1a09,
+  red = 0x971507,
   ivory = 0xd4af81,
   skin = 0x914526;
 function group(parent = scene, x = 0, y = 0, z = 0) {
@@ -111,11 +114,35 @@ function group(parent = scene, x = 0, y = 0, z = 0) {
 }
 const paint = new T.MeshStandardMaterial({
   vertexColors: true,
-  roughness: 0.46,
-  metalness: 0.44,
-  flatShading: true,
+  roughness: 0.44,
+  metalness: 0.51,
   side: T.DoubleSide,
 });
+const wear = mapFile("wear.webp").value,
+  hammer = mapFile("hammer.webp").value,
+  grain = mapFile("grain.webp").value;
+const worked = new T.MeshStandardMaterial({
+  vertexColors: true,
+  metalness: 0.62,
+  roughness: 0.73,
+  roughnessMap: wear,
+  normalMap: hammer,
+  normalScale: new T.Vector2(0.48, 0.48),
+  side: T.DoubleSide,
+});
+
+const reflect = new T.TextureLoader().load("sky.webp");
+reflect.colorSpace = T.SRGBColorSpace;
+reflect.mapping = T.EquirectangularReflectionMapping;
+worked.envMap = reflect;
+worked.envMapIntensity = 1.3;
+const hide = new T.MeshStandardMaterial({
+  color: 0x26181a,
+  roughness: 0.62,
+  normalMap: grain,
+  normalScale: new T.Vector2(0.46, 0.46),
+});
+
 function put(parent, geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
   let m = new T.Mesh(geo, paint);
   m.position.set(x, y, z);
@@ -658,38 +685,209 @@ for (let j = 0; j < 7; j++)
     0.032,
     14,
   ).scale.z = 0.72;
-rod(torso, skin, 0, 1.52, 0, 0.127, 0.14, 0.24);
-orb(torso, skin, 0, 1.724, -0.029, 0.177, 0.236, 0.19, 16);
-orb(torso, black, 0, 1.814, 0.018, 0.207, 0.219, 0.219);
-for (let i = 0; i < 22; i++) {
-  let a = -1.76 + i * 0.167;
-  orb(
-    torso,
-    black,
-    0.18 * sin(a),
-    1.68 + rand() * 0.055,
-    0.166 * cos(a) + 0.04,
-    0.056,
-    0.19 + rand() * 0.098,
-    0.071,
-    7,
+const throat = rod(hero, skin, 0, 1.519, 0.002, 0.072, 0.091, 0.209, 24);
+throat.material = new T.MeshStandardMaterial({
+  color: 0xa45e40,
+  roughness: 0.69,
+});
+// Sculpt, diadem and wind-swept locks in the archer's local coordinates.
+const farHead = orb(hero, black, 0, 1.76, 0, 0.15, 0.205, 0.167),
+  head = group(hero),
+  jewels = group(head),
+  hair = group(head);
+assets.push(
+  loader.loadAsync("portrait.glb").then(({ scene: face }) => {
+    face.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry.computeVertexNormals();
+        o.material = new T.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.64,
+        });
+      }
+    });
+    head.add(face);
+  }),
+);
+function strand(g, c, points, size) {
+  let path = new T.CatmullRomCurve3(points.map((v) => V(...v)));
+  return put(g, new T.TubeGeometry(path, 10, size, 5, false), c);
+}
+orb(hair, 0x140e13, 0, 1.844, 0.004, 0.128, 0.122, 0.153, 26);
+for (let j = 0; j < 54; j++) {
+  const a = -1.89 + (3.78 * j) / 53,
+    s = sin(a),
+    c = cos(a),
+    l = 0.08 + rand() * 0.25,
+    sign = s < 0 ? -1 : 1;
+  let path = [
+    [0.044 * s, 1.94, 0.048 * c],
+    [0.103 * s, 1.917, 0.106 * c],
+    [0.142 * s, 1.821, 0.159 * c],
+    [0.123 * s, 1.733, 0.162 * c + 0.035],
+    [
+      0.145 * s + sign * 0.012 + rand() * 0.028,
+      1.65,
+      0.161 * c + 0.073 + rand() * 0.04,
+    ],
+    [
+      0.161 * s + sign * 0.041,
+      1.64 - l * 0.47,
+      0.19 * c + 0.15 + rand() * 0.06,
+    ],
+    [s * 0.12 + 0.053 * sign, 1.65 - l, 0.165 * c + 0.2 + rand() * 0.08],
+  ];
+  strand(hair, j % 5 ? 0x140d0e : 0x271619, path, 0.014 + rand() * 0.012);
+}
+for (let side of [-1, 1])
+  for (let j = 0; j < 14; j++) {
+    let w = j * 0.004;
+    strand(
+      hair,
+      0x160d0a,
+      [
+        [side * w, 1.919 + w, -0.071],
+        [side * (0.077 + w * 0.62), 1.954 - w * 0.21, -0.08],
+        [side * (0.122 + w * 0.31), 1.913 - w * 0.6, -0.058],
+        [side * 0.13, 1.85, -0.021],
+      ],
+      0.013,
+    );
+  }
+for (let j = 0; j < 12; j++) {
+  let a = (j - 6) * 0.009;
+  strand(
+    hair,
+    0x1e1011,
+    [
+      [a, 1.948, -0.027],
+      [a * 0.89, 1.945, -0.096],
+      [a - 0.035, 1.893, -0.128],
+      [a - 0.079, 1.857, -0.08],
+    ],
+    0.013,
   );
 }
-link(torso, skin, [0, 1.77, -0.19], [0, 1.684, -0.252], 0.031, 0.035);
-link(torso, red, [-0.035, 1.61, -0.2], [0.035, 1.61, -0.2], 0.012);
-rod(torso, gold, 0, 1.866, 0, 0.217, 0.222, 0.063, 20);
-orb(torso, gold, 0, 1.874, -0.212, 0.056, 0.104, 0.027);
-orb(torso, red, 0, 1.874, -0.24, 0.032, 0.055, 0.02);
-for (let s of [-1, 1]) {
-  orb(torso, black, 0.069 * s, 1.757, -0.207, 0.04, 0.014, 0.012);
-  link(
-    torso,
-    black,
-    [s * 0.025, 1.783, -0.218],
-    [s * 0.133, 1.809, -0.179],
-    0.014,
+for (let y of [1.831, 1.865])
+  ring(jewels, gold, 0, y, 0, 0.149, 0.006, pi / 2, 0, 48).scale.y = 1.12;
+rod(jewels, brass, 0, 1.848, 0, 0.147, 0.153, 0.033, 48).scale.z = 1.115;
+for (let i = 0; i < 36; i++) {
+  let a = (i * tau) / 36;
+  orb(
+    jewels,
+    gold,
+    0.151 * sin(a),
+    1.847,
+    0.17 * cos(a),
+    0.006,
+    0.009,
+    0.006,
+    6,
   );
-  ring(torso, gold, s * 0.188, 1.615, -0.068, 0.064, 0.013);
+}
+orb(jewels, gold, 0, 1.848, -0.17, 0.027, 0.043, 0.013, 14);
+orb(jewels, 0xb7090b, 0, 1.848, -0.182, 0.015, 0.026, 0.008, 14);
+for (let s of [-1, 1]) {
+  orb(head, 0xb99b80, s * 0.048, 1.744, -0.121, 0.023, 0.01, 0.016, 20);
+  strand(
+    jewels,
+    0x34160e,
+    [
+      [s * 0.023, 1.743, -0.137],
+      [s * 0.041, 1.751, -0.14],
+      [s * 0.058, 1.754, -0.137],
+      [s * 0.072, 1.75, -0.13],
+    ],
+    0.0025,
+  );
+  strand(
+    jewels,
+    0x743920,
+    [
+      [s * 0.024, 1.742, -0.135],
+      [s * 0.044, 1.736, -0.138],
+      [s * 0.06, 1.737, -0.135],
+      [s * 0.071, 1.748, -0.13],
+    ],
+    0.0019,
+  );
+  orb(head, 0x180b08, s * 0.048, 1.745, -0.136, 0.0088, 0.0088, 0.003, 16);
+  orb(head, 0xffe4bf, s * 0.05, 1.748, -0.139, 0.0016, 0.0016, 0.001, 8);
+  strand(
+    jewels,
+    0x1c1011,
+    [
+      [s * 0.015, 1.761, -0.149],
+      [s * 0.039, 1.768, -0.143],
+      [s * 0.062, 1.774, -0.136],
+      [s * 0.08, 1.77, -0.122],
+    ],
+    0.0046,
+  );
+  ring(jewels, gold, s * 0.13, 1.678, -0.054, 0.028, 0.004, 0, 0.53 * s);
+  orb(jewels, gold, s * 0.128, 1.707, -0.055, 0.011, 0.011, 0.009);
+  orb(jewels, brass, s * 0.127, 1.65, -0.055, 0.009, 0.013, 0.009);
+}
+bake(jewels);
+jewels.children[0].material = worked;
+bake(hair);
+hair.children[0].material = new T.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.52,
+});
+let cuirass = group(hero);
+for (let row = 0; row < 8; row++) {
+  let n = 22 + row * 2,
+    r = 0.246 + row * 0.018;
+  for (let i = 0; i < n; i++) {
+    let a = ((i + (row % 2) * 0.5) * tau) / n;
+    let scale = orb(
+      cuirass,
+      (row + i) % 4 ? 0x613a20 : 0x87562a,
+      r * sin(a),
+      0.979 + row * 0.058,
+      r * 0.72 * cos(a),
+      0.039,
+      0.058,
+      0.013,
+      8,
+    );
+    scale.rotation.set(-0.22, a, 0, "YXZ");
+  }
+}
+for (let s of [-1, 1]) {
+  for (let i = 0; i < 10; i++) {
+    let a = i * 0.16 + 0.08;
+    orb(
+      cuirass,
+      gold,
+      s * 0.357 * sin(a),
+      1.438 - 0.159 * cos(a),
+      -0.244 * cos(a),
+      0.024,
+      0.023,
+      0.019,
+      8,
+    );
+  }
+}
+ring(cuirass, gold, 0, 1.245, -0.276, 0.082, 0.009);
+orb(cuirass, 0x9f210e, 0, 1.245, -0.28, 0.047, 0.047, 0.014);
+for (let j = 0; j < 16; j++) {
+  let a = (tau * j) / 16;
+  link(
+    cuirass,
+    gold,
+    [0.046 * sin(a), 1.245 + 0.046 * cos(a), -0.287],
+    [0.082 * sin(a), 1.245 + 0.082 * cos(a), -0.279],
+    0.006,
+    0.002,
+    5,
+  );
+}
+bake(cuirass);
+cuirass.children[0].material = worked;
+for (let s of [-1, 1]) {
   orb(torso, brass, s * 0.344, 1.414, 0, 0.174, 0.142, 0.21);
   for (let j = 0; j < 3; j++)
     rod(
@@ -729,8 +927,36 @@ for (let s of [-1, 1]) {
   bake(lower);
   arms.push([upper, lower, hand, s]);
 }
-ring(torso, red, 0, 1.508, 0, 0.207, 0.075, pi / 2).scale.x = 1.34;
+for (let i = 0; i < 4; i++) {
+  let lace = ring(
+    torso,
+    red,
+    0,
+    1.456 + i * 0.018,
+    0,
+    0.18 - 0.016 * i,
+    0.037,
+    pi / 2,
+  );
+  lace.scale.x = 1.39;
+  lace.rotation.y = sin(i * 2) * 0.1;
+}
 bake(torso);
+torso.children[0].material = worked;
+for (let o of [cart, ...wheels, raised]) o.children[0].material = worked;
+let cartTrim = group(cart);
+for (let s of [-1, 1]) {
+  let back = new T.Mesh(new T.BoxGeometry(0.022, 0.32, 1.52), hide);
+  back.position.set(s * 0.916, 1.128, -0.27);
+  cart.add(back);
+  for (let j = 0; j < 5; j++) {
+    let z = -0.87 + 0.298 * j;
+    ring(cartTrim, gold, s * 0.932, 1.129, z, 0.119, 0.01, 0, pi / 2, 20);
+    orb(cartTrim, gold, s * 0.94, 1.129, z, 0.03, 0.047, 0.047);
+  }
+}
+bake(cartTrim);
+cartTrim.children[0].material = worked;
 let quiver = group(hero);
 link(quiver, iron, [-0.13, 0.946, 0.22], [0.35, 1.56, 0.23], 0.131, 0.14);
 for (let i = 0; i < 9; i++) {
@@ -849,6 +1075,8 @@ let fabric = new T.CanvasTexture(trim);
 fabric.colorSpace = T.SRGBColorSpace;
 scarf.material.color.set(0xffffff);
 scarf.material.map = fabric;
+scarf.material.normalMap = grain;
+scarf.material.normalScale.set(0.3, 0.3);
 function pose(t, lift) {
   bow.visible = quiver.visible = lift < 0.45;
   raised.visible = lift >= 0.45;
@@ -1089,6 +1317,7 @@ function play(on) {
   $("#play").setAttribute("aria-pressed", on);
 }
 function toggle() {
+  if (free) cockpit(false);
   if (!playing && p >= 7.99 && !loop) {
     p = target = 0;
     display(0);
@@ -1109,6 +1338,7 @@ function seek(v) {
   target = Math.max(0, Math.min(8, v));
 }
 function jump(v) {
+  cockpit(false);
   play(false);
   focusYaw = focusTilt = 0;
   seek(v);
@@ -1156,7 +1386,7 @@ function display(n) {
       : "<h1>Abhimanyu</h1><em>Inside the Chakravyuha</em>") +
     (action ? "<button id=act>" + action + "<b>→</b></button>" : "") +
     (!n
-      ? "<aside>Pinch or scroll to zoom &nbsp; · &nbsp; Drag to orbit</aside>"
+      ? "<aside>Pinch to zoom &nbsp; · &nbsp; Swipe up to travel</aside>"
       : n === 6
         ? "<aside>Drag to explore the ranks</aside>"
         : "");
@@ -1198,12 +1428,98 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     toggle();
   }
+  if (free) {
+    if (e.key === "Escape") $("#explore").click();
+    if (e.key === "+" || e.key === "=") setLens(desiredDistance * 0.78);
+    if (e.key === "-") setLens(desiredDistance * 1.28);
+    if (e.key === "ArrowLeft") angleX -= 0.15;
+    if (e.key === "ArrowRight") angleX += 0.15;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp")
+      angleY = bound(angleY + (e.key === "ArrowUp" ? 0.1 : -0.1), -1.33, 1.51);
+    return;
+  }
   if (e.key === "Home") jump(0);
   if (e.key === "End") jump(8);
   if (e.key === "Escape") document.body.classList.remove("hidden");
   if (["ArrowDown", "ArrowRight", "PageDown"].includes(e.key)) step(1);
   if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) step(-1);
 });
+let free = false,
+  autoBefore = false,
+  orbit = 0,
+  baseAim = V(),
+  aim = V(),
+  desire = V(),
+  distance = 6,
+  desiredDistance = 6,
+  angleX = 0,
+  angleY = 0.2,
+  az = 0,
+  el = 0.2,
+  lastZ = 57,
+  lastFocus = V(0, 1.7, 56.8);
+const bound = (n, a, b) => max(a, min(b, n));
+function cockpit(on) {
+  if (on === free) return;
+  if (on) {
+    autoBefore = playing;
+    takeOver();
+    target = p;
+    free = true;
+    aim.copy(lastFocus);
+    desire.copy(aim);
+    let rel = cam.position.clone().sub(aim);
+    desiredDistance = distance = max(0.55, rel.length());
+    az = angleX = Math.atan2(rel.x, rel.z);
+    el = angleY = Math.asin(bound(rel.y / distance, -1, 1));
+    $("#focusHero").hidden = p >= 7.57 && p < 8.5;
+    $("#focusCart").innerText = p > 6.735 && p < 8.5 ? "Wheel" : "Chariot";
+    $("#lens").value = Math.log(distance);
+  } else free = false;
+  document.body.classList.toggle("free", free);
+  $("#explore").setAttribute("aria-pressed", on);
+  $("#explore").innerText = on ? "← Back to story" : "Free camera";
+}
+function setLens(value) {
+  desiredDistance = bound(value, 0.56, 290);
+  $("#lens").value = Math.log(desiredDistance);
+}
+function frameSubject(mode) {
+  let high = p > 8.5 ? 0.9 : 0.9 * (1 - ease((p - 6.64) / 0.23)),
+    close = mode === 0,
+    wide = mode === 2;
+  if (wide) {
+    desire.set(0, 0, 0);
+    setLens(max(narrow ? 127 : 163, (narrow ? 103 : 137) / cam.aspect));
+    angleY = 1.33;
+  } else if (close) {
+    desire.set(0, high + 1.65, lastZ);
+    setLens(narrow ? 1.29 : 1.32);
+    angleY = 0.031;
+  } else if (p > 6.735 && p < 8.5) {
+    desire.set(0, p >= 7.57 ? 0.67 : 2.2, 0);
+    setLens(max(3.6, 2.6 / cam.aspect));
+    angleY = 0.26;
+  } else {
+    desire.set(0, 1.32, lastZ - 1.72);
+    setLens(max(6.8, (narrow ? 7.15 : 8.9) / cam.aspect));
+    angleY = 0.23;
+  }
+  const goal = wide ? 0 : close ? pi - 0.46 : 1.18;
+  angleX = az + Math.atan2(sin(goal - az), cos(goal - az));
+}
+$("#explore").onclick = () => {
+  if (free) {
+    cockpit(false);
+    if (autoBefore) play(true);
+  } else cockpit(true);
+};
+$("#focusHero").onclick = () => frameSubject(0);
+$("#focusCart").onclick = () => frameSubject(1);
+$("#focusField").onclick = () => frameSubject(2);
+$("#near").onclick = () => setLens(desiredDistance * 0.69);
+$("#far").onclick = () => setLens(desiredDistance * 1.45);
+$("#lens").oninput = (e) => setLens(Math.exp(+e.target.value));
 let cv = render.domElement,
   fingers = new Map(),
   multi = false;
@@ -1218,6 +1534,20 @@ addEventListener(
   (e) => {
     if (dialog.open) return;
     e.preventDefault();
+    if (free || e.ctrlKey) {
+      cockpit(true);
+      setLens(
+        desiredDistance *
+          Math.exp(
+            bound(
+              e.deltaY * (e.ctrlKey ? 0.011 : 0.0019) * (e.deltaMode ? 14 : 1),
+              -0.42,
+              0.42,
+            ),
+          ),
+      );
+      return;
+    }
     takeOver();
     const amt = e.ctrlKey
       ? -e.deltaY * 0.013
@@ -1229,11 +1559,24 @@ addEventListener(
 );
 function begin() {
   let [a, b] = fingers.values();
+  if (b) cockpit(true);
   drag = !a
     ? null
     : b
-      ? { start: target, dist: max(8, Math.hypot(a.x - b.x, a.y - b.y)) }
-      : { ...a, start: target, yaw: focusYaw, tilt: focusTilt };
+      ? {
+          zoom: desiredDistance,
+          center: (a.y + b.y) / 2,
+          midX: (a.x + b.x) / 2,
+          origin: desire.clone(),
+          height: desire.y,
+          dist: max(8, Math.hypot(a.x - b.x, a.y - b.y)),
+        }
+      : {
+          ...a,
+          start: target,
+          yaw: free ? angleX : focusYaw,
+          tilt: free ? angleY : focusTilt,
+        };
 }
 cv.onpointerdown = (e) => {
   multi = fingers.size > 0;
@@ -1247,9 +1590,14 @@ cv.onpointermove = (e) => {
   if (fingers.size >= 2) {
     let [a, b] = fingers.values();
     takeOver();
-    seek(
-      drag.start +
-        Math.log(max(8, Math.hypot(a.x - b.x, a.y - b.y)) / drag.dist) * 1.42,
+    setLens((drag.zoom * drag.dist) / max(8, Math.hypot(a.x - b.x, a.y - b.y)));
+    let lateral = ((drag.midX - (a.x + b.x) / 2) * drag.zoom) / innerHeight;
+    desire.x = drag.origin.x + lateral * cos(az);
+    desire.z = drag.origin.z - lateral * sin(az);
+    desire.y = bound(
+      drag.height + (((a.y + b.y) / 2 - drag.center) * drag.zoom) / innerHeight,
+      0,
+      6,
     );
     return;
   }
@@ -1257,6 +1605,18 @@ cv.onpointermove = (e) => {
     dy = e.clientY - drag.y;
   if (!drag.mode && Math.hypot(dx, dy) > 5)
     drag.mode = abs(dy) > abs(dx) ? "travel" : "orbit";
+  if (free && e.shiftKey) {
+    let dx0 = (e.movementX * distance) / innerHeight;
+    desire.x -= dx0 * cos(az);
+    desire.z += dx0 * sin(az);
+    desire.y = bound(desire.y + (e.movementY * distance) / innerHeight, 0, 6);
+    return;
+  }
+  if (free) {
+    angleX = drag.yaw - (dx * 5.3) / innerWidth;
+    angleY = bound(drag.tilt + (dy * 3.0) / innerHeight, -1.32, 1.53);
+    return;
+  }
   if (drag.mode === "travel") {
     takeOver();
     seek(drag.start - dy / max(210, innerHeight * 0.46));
@@ -1268,6 +1628,7 @@ cv.onpointermove = (e) => {
 };
 cv.onpointercancel = cv.onpointerup = (e) => {
   if (
+    !free &&
     e.type === "pointerup" &&
     drag &&
     !drag.mode &&
@@ -1354,12 +1715,13 @@ const wreck = group();
 wheel(wreck, 1.05);
 wreck.rotation.set(0.15, -0.55, -0.14);
 wreck.position.set(0, 0.64, 0);
+wreck.children[0].material = worked;
 const projections = [],
   floorPlane = new T.Plane(V(0, 1, 0), -0.027),
   sunVector = new T.Vector4(-0.37, 0.62, -1, 0);
 for (let parent of [cart, ...wheels, torso, raised, wreck]) {
   parent.traverse((mesh) => {
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || (parent === cart && mesh !== cart.children[0])) return;
     let cast = new ShadowMesh(mesh);
     cast.material.opacity = 0.46;
     cast.material.color.setHex(0x210e12);
@@ -1437,6 +1799,8 @@ function frame(now) {
     sync = null;
   }
   if (
+    !free &&
+    orbit === 0 &&
     !drag &&
     !playing &&
     target === p &&
@@ -1450,7 +1814,7 @@ function frame(now) {
   if (elapsed > 43) slow++;
   else slow = max(0, slow - 1);
   if (slow > 10 && scale > 0.61) {
-    scale *= 0.84;
+    scale = max(0.58, scale * 0.88);
     slow = 0;
     resize();
   }
@@ -1497,21 +1861,45 @@ function frame(now) {
       cam.fov -= entry * 5;
     }
   }
+  lastZ = z;
+  lastFocus.copy(focus);
+  let smooth = 1 - Math.exp(-min(0.12, elapsed * 0.001) * 12);
+  orbit = mix(orbit, free ? 1 : 0, smooth);
+  if (orbit < 0.001 && !free) orbit = 0;
+  if (orbit > 0.999 && free) orbit = 1;
+  if (orbit) {
+    aim.lerp(desire, smooth);
+    az = mix(az, angleX, smooth);
+    el = mix(el, angleY, smooth);
+    distance = mix(distance, desiredDistance, smooth);
+    let inspectPos = V(sin(az) * cos(el), sin(el), cos(az) * cos(el))
+      .multiplyScalar(distance)
+      .add(aim);
+    inspectPos.y = max(0.21, inspectPos.y);
+    cam.position.lerp(inspectPos, orbit);
+    focus.lerp(aim, orbit);
+    cam.fov = mix(cam.fov, narrow ? 55 : 44, orbit);
+  }
   cam.lookAt(focus);
-  let offset = 1 - ease(p) + entry;
+  let offset = (1 - ease(p) + entry) * (1 - orbit);
   cam.setViewOffset(
     innerWidth,
     innerHeight,
     -innerWidth * (narrow ? 0 : 0.192 * offset),
-    innerHeight * (narrow ? 0.156 : 0.066) * (1 - exit + entry),
+    innerHeight * (narrow ? 0.156 : 0.066) * (1 - exit + entry) * (1 - orbit),
     innerWidth,
     innerHeight,
   );
   sky.position.copy(cam.position);
-  scene.fog.density = mix(0.0049, 0.031, ease(p - 1));
+  scene.fog.density = mix(
+    mix(0.0049, 0.031, ease(p - 1)),
+    0.00155,
+    orbit * ease((distance - 15) / 53),
+  );
   scene.fog.color.copy(g1).lerp(g2, end);
-  light.intensity = 4.7 - end * 3;
-  fill.intensity = 1.36 - end * 0.8;
+  light.intensity = 3.55 - end * 2.35;
+  fill.intensity = 1.12 - end * 0.61;
+  rim.intensity = 0.9 + 0.3 * orbit;
   rig.position.z = z;
   travel.value = 57 - z;
   time.value = t;
@@ -1540,7 +1928,7 @@ function frame(now) {
   let gone = p > 6.735 && p <= 8.5;
   for (let o of [cart, horseTeam, ...wheels]) o.visible = !gone;
   hero.position.y = 0.9 * (p > 8.5 ? 1 : 1 - lift);
-  hero.visible = (p < 7.57 || p > 8.5) && rideMix < 0.58;
+  hero.visible = (p < 7.57 || p > 8.5) && (rideMix < 0.58 || orbit > 0.6);
   wreck.visible = p >= 7.57 && p <= 8.5;
   for (let w of wheels) w.rotation.z = (-Math.sign(w.position.x) * run) / 0.76;
   animateTeam(run, run - prevRun, min(0.24, elapsed * 0.001));
@@ -1554,11 +1942,12 @@ function frame(now) {
   for (let [i, n] of necks.entries())
     n.rotation.x = 0.062 * sin(t * 1.7 + i) + 0.06 * sin(run * 2 + i);
   pose(t, p > 8.5 ? 0 : lift);
+  head.rotation.y = 0.09 * sin(t * 0.66) + 0.26 * sin(p * 2.1);
   dust.position.set(sin(t * 0.32) * 2, 0.3 * sin(t * 0.6), 0);
   for (let [m, x, h] of clouds) {
     m.position.set(x + 5 * sin(t * 0.19 + h), 1, h);
   }
-  stamp.material.opacity = 0.84 * ease((r - 18) / 45);
+  stamp.material.opacity = 0.84 * ease((mix(r, distance, orbit) - 18) / 45);
   stamp.visible = stamp.material.opacity > 0.01;
   for (let m of trail) {
     m.position.z = (z + 57) / 2;
@@ -1575,6 +1964,15 @@ function frame(now) {
     1 - 0.42 * flash * flash - 0.95 * ease(1 - abs(p - 8.5) * 10);
   main.style.opacity = 1 - ease((p - 8) / 0.23);
 
+  const cameraRange = cam.position.distanceTo(V(0, 2, z));
+  cuirass.visible =
+    hair.visible =
+    jewels.visible =
+    cartTrim.visible =
+      cameraRange < 17;
+  // The tiny distant head is a single silhouette. Its transition is hidden by the camera distance.
+  farHead.visible = cameraRange >= 17;
+  head.visible = !farHead.visible;
   rig.updateMatrixWorld(true);
   wreck.updateMatrixWorld(true);
   sunVector.y = 0.62 - 0.28 * end;
