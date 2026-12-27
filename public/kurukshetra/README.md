@@ -1,14 +1,27 @@
 # Abhimanyu — Inside the Chakravyuha
 
-An interactive retelling of the thirteenth day at Kurukshetra by Dixit Parmar. The story uses dramatic interpretation of the Mahabharata, Drona Parva. The dialogue, sound motif and layout of the ranks are imagined.
+An interactive retelling of the thirteenth day at Kurukshetra by Dixit Parmar. Dialogue, the sound motif and the arrangement of the ranks are imagined for this adaptation of the Drona Parva.
 
-Scroll or swipe vertically to travel. Drag horizontally to orbit. Use arrow keys, the progress markers or the contents menu to revisit a passage. Select Ride along in chapters II–V for the view from the chariot. Sound is optional.
+## Reading
+
+Choose Play the Journey for one continuous pass, or Infinite Zoom to keep returning through the wheel. Pause and resume in the bottom bar. Swipe up, spread your fingers or scroll down to travel. Reverse the gesture to go back. Drag sideways to orbit. Use Ride Along in passages II–V to see the ranks from the chariot. The contents menu, progress markers and keyboard arrows are optional shortcuts.
+
+## Assets
+
+The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The geometry for Abhimanyu, the chariot and the armies is generated in the scene.
+
+The following assets are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+- [White Horse by Quaternius](https://poly.pizza/m/bEdE4rmZy9) with Idle, Walk and Gallop animations, optimized for web delivery.
+- [Bow by CreativeTrio](https://poly.pizza/m/H6vbuPvWtg).
+- [Quiver by CreativeTrio](https://poly.pizza/m/3PTJlHnOfU).
+- [Gravelly Sand from Poly Haven](https://polyhaven.com/a/gravelly_sand), diffuse and OpenGL normal maps converted to WebP.
+
+The Cinzel font and Three.js licenses are included.
 
 ## Development
 
-The page runs from static files in any modern WebGL 2 browser. The geometry, formations, fabric, atmosphere and sound effects are synthesized locally. The cover image is a social preview.
-
-To rebuild the bundled script from this directory in an isolated working copy, run
+Serve the folder over HTTP in a browser with WebGL 2. To rebuild in an isolated working copy, run
 
 ```sh
 npm install --no-save --no-package-lock three@0.170.0 esbuild@0.28.2
@@ -16,4 +29,4 @@ npx esbuild source.js --bundle --minify --outfile=world.js
 python -m http.server 8080
 ```
 
-Only deploy the static files. Keep node_modules outside the published directory. Font and Three.js licenses are included.
+Only deploy static files. Keep node_modules outside the published folder.

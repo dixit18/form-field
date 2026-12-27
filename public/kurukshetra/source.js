@@ -1,3 +1,6 @@
+import { ShadowMesh } from "three/examples/jsm/objects/ShadowMesh.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 const $ = (s) => document.querySelector(s),
@@ -16,7 +19,8 @@ const scene = new T.Scene(),
 let render;
 try {
   render = new T.WebGLRenderer({
-    antialias: true,
+    stencil: true,
+    antialias: innerWidth >= 900,
     powerPreference: "high-performance",
   });
 } catch (e) {
@@ -30,18 +34,19 @@ const gl = render.getContext(),
   software =
     dbg &&
     /swiftshader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
-let sync = null,
+let lastDraw = -1000,
+  sync = null,
   skipped = 0,
   slow = 0;
 let narrow = false,
-  scale = software ? 0.7 : 1;
+  scale = software ? 0.59 : 1;
 function resize() {
   narrow = innerWidth <= innerHeight;
   cam.aspect = innerWidth / innerHeight;
   cam.fov = narrow ? 61 : 48;
   cam.updateProjectionMatrix();
   render.setPixelRatio(
-    min(devicePixelRatio, 1.7, Math.sqrt(2300000 / innerWidth / innerHeight)) *
+    min(devicePixelRatio, 1.45, Math.sqrt(1550000 / innerWidth / innerHeight)) *
       scale,
   );
   render.setSize(innerWidth, innerHeight);
@@ -167,17 +172,34 @@ function bake(g) {
   g.add(new T.Mesh(geo, paint));
   return geo;
 }
+const loader = new GLTFLoader(),
+  assets = [];
+function mapFile(url) {
+  const tex = new T.TextureLoader().load(url);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.anisotropy = 4;
+  return { value: tex };
+}
 let ground = new T.Mesh(
   new T.PlaneGeometry(520, 520),
   new T.ShaderMaterial({
-    uniforms: { sunset, travel },
+    uniforms: {
+      sunset,
+      travel,
+      soil: mapFile("sand.webp"),
+      relief: mapFile("relief.webp"),
+    },
     vertexShader: `varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
     fragmentShader: `
- varying vec3 wp;uniform float sunset,travel;${noise}
+ varying vec3 wp;uniform float sunset,travel;uniform sampler2D soil,relief;${noise}
  void main(){
  vec2 p=wp.xz;float r=length(p);float d=length(cameraPosition-wp);
- float q=fb(p*.36)*.64+fb(p*3.)*.28+noise(p*97.)*.08;
+ vec2 uv=p*.21;
+ vec3 grain=texture2D(soil,uv).rgb;
+ vec3 normal=normalize(texture2D(relief,uv).rgb*2.-1.);
+ float q=fb(p*.29)*.38+.62*grain.r;
  vec3 c=mix(vec3(.19,.102,.083),vec3(.84,.51,.25),q);
+ c*=.7+grain.r*.42+.56*dot(normal,normalize(vec3(-.38,.82,.42)));
  float j=abs(mod(r,6.)-3.);
  if(r>6.&&r<48.){c*=.74+.26*smoothstep(.1,2.3,j);c+=vec3(.33,.21,.08)*(1.-smoothstep(.018,.055,abs(j-2.17)));}
  c+=vec3(.27,.16,.04)*(1.-smoothstep(.02,.09,abs(r-4.)));
@@ -303,15 +325,65 @@ function distant() {
   );
   return g;
 }
+// Distant ranks share a compact, faceted silhouette. Keep full round shields close to the camera.
+function farRank(flag = false) {
+  const pos = [],
+    col = [];
+  function tri(c, ...p) {
+    pos.push(...p);
+    const color = new T.Color(c);
+    for (let i = 0; i < 3; i++) col.push(color.r, color.g, color.b);
+  }
+  for (let s of [-1, 1]) {
+    tri(iron, 0, 0.12, s * 0.19, -0.29, 1.43, 0, 0.29, 1.43, 0);
+    tri(black, -0.24, 0, 0, 0.24, 0, 0, 0, 1.41, 0.19 * s);
+    tri(
+      s < 0 ? brass : 0x77411d,
+      -0.29,
+      1.43,
+      0,
+      0.29,
+      1.43,
+      0,
+      0,
+      1.02,
+      0.31 * s,
+    );
+    tri(black, -0.15, 1.7, 0, 0.15, 1.7, 0, 0, 1.26, 0.12 * s);
+    tri(gold, -0.2, 1.64, 0, 0.2, 1.64, 0, 0, 1.98, 0.12 * s);
+    tri(iron, 0, 0, -0.18, 0, 0, 0.18, 0, 1.6, 0);
+  }
+  tri(black, -0.37, 0.35, 0, -0.315, 0.35, 0, -0.34, 3.03, 0);
+  tri(gold, -0.41, 2.85, 0, -0.27, 2.85, 0, -0.34, 3.14, 0);
+  if (flag) {
+    tri(iron, -0.36, 1, 0.15, -0.318, 1, 0.15, -0.34, 4.96, 0.15);
+    for (let i = 0; i < 6; i++) {
+      let point = (j, h) => [
+        -0.34 - j * 0.26,
+        4.7 - j * 0.05 - h,
+        0.15 + 0.13 * sin(j),
+      ];
+      tri(red, ...point(i, 0), ...point(i, 1), ...point(i + 1, 1));
+      tri(red, ...point(i, 0), ...point(i + 1, 1), ...point(i + 1, 0));
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
 const batches = [];
-[ranks[0], ranks[1], ranks[0]].forEach((rows, f) => {
-  let geo = f === 2 ? distant() : rank(f),
+[ranks[0], ranks[1], ranks[0], ranks[0], ranks[1]].forEach((rows, f) => {
+  let geo = f >= 3 ? farRank(f === 4) : f === 2 ? distant() : rank(f),
     mat =
-      f === 2
-        ? new T.MeshLambertMaterial({ vertexColors: true })
-        : paint.clone(),
+      f >= 3
+        ? new T.MeshBasicMaterial({ vertexColors: true })
+        : f === 2
+          ? new T.MeshLambertMaterial({ vertexColors: true })
+          : paint.clone(),
     obj = new T.InstancedMesh(geo, mat, rows.length);
-  mat.side = f === 1 ? T.DoubleSide : T.FrontSide;
+  mat.side = f === 1 || f >= 3 ? T.DoubleSide : T.FrontSide;
   geo.setAttribute(
     "row",
     new T.InstancedBufferAttribute(new Float32Array(rows.flat()), 4),
@@ -354,21 +426,68 @@ const rowCenters = ranks[0].map(([r, b]) => [
   cos(b * tau + pi) * r,
 ]);
 function updateRanks() {
+  const angle = cam.rotation,
+    dir = cam.getWorldDirection(V()),
+    len = Math.hypot(dir.x, dir.z) || 1,
+    viewX = dir.x / len,
+    viewZ = dir.z / len,
+    rightX = -viewZ,
+    rightZ = viewX,
+    slope = Math.tan((cam.fov * pi) / 360) * cam.aspect * 1.55;
   let a = batches[0],
-    b = batches[2];
-  a.count = b.count = 0;
+    b = batches[2],
+    far = batches[3];
+  for (let g of batches) g.count = 0;
+  for (let row of ranks[1]) {
+    let phi = row[1] * tau + pi,
+      dx = sin(phi) * row[0] - cam.position.x,
+      dz = cos(phi) * row[0] - cam.position.z;
+    let dst =
+      batches[
+        dx * dx + dz * dz + cam.position.y ** 2 < (software ? 13 : 24) ** 2
+          ? 1
+          : 4
+      ];
+    dst.geometry.attributes.row.setXYZW(
+      dst.count++,
+      row[0],
+      row[1],
+      row[2],
+      row[3],
+    );
+  }
+  batches[1].geometry.attributes.row.needsUpdate =
+    batches[4].geometry.attributes.row.needsUpdate = true;
   for (let i = 0; i < rowCenters.length; i++) {
     let [x, z] = rowCenters[i],
       r = ranks[0][i];
+    let dx = x - cam.position.x,
+      dz = z - cam.position.z;
+    let side = rightX * dx + rightZ * dz,
+      along = viewX * dx + viewZ * dz;
+    if (
+      cam.position.y < 15 &&
+      (along < -6 ||
+        abs(side) > max(0, along) * slope + cam.position.y * 1.3 + 6)
+    )
+      continue;
     let close =
-      (x - cam.position.x) ** 2 + (z - cam.position.z) ** 2 <
-      (software ? 12 : 22) ** 2;
-    let dst = close ? a : b;
+      dx * dx + dz * dz + cam.position.y ** 2 <
+      (software ? 9 : narrow ? 14 : 17) ** 2;
+    let dst = close
+      ? a
+      : dx * dx + dz * dz + cam.position.y ** 2 > (software ? 20 : 39) ** 2
+        ? far
+        : b;
     dst.geometry.attributes.row.setXYZW(dst.count++, r[0], r[1], r[2], r[3]);
   }
   a.geometry.attributes.row.needsUpdate =
-    b.geometry.attributes.row.needsUpdate = true;
+    b.geometry.attributes.row.needsUpdate =
+    far.geometry.attributes.row.needsUpdate =
+      true;
 }
+const oldTeam = [],
+  horses = [];
 const rig = group(),
   cart = group(rig),
   horseTeam = group(rig),
@@ -410,6 +529,7 @@ for (let s of [-1, 1]) {
   link(cart, gold, [s * 0.85, 1.46, -1.1], [s * 0.85, 1.46, 0.56], 0.056);
   let horse = group(horseTeam, s * 0.78, 0, -3.26),
     body = group(horse);
+  oldTeam.push(horse);
   orb(body, ivory, 0, 1.21, 0, 0.38, 0.45, 0.94, 16);
   orb(body, ivory, 0, 1.22, 0.6, 0.395, 0.47, 0.5);
   orb(body, ivory, 0, 1.26, -0.6, 0.39, 0.5, 0.47);
@@ -629,6 +749,79 @@ for (let j of [0.12, 0.55, 0.89, 1]) {
   link(quiver, gold, [x, y, 0.23], [x + 0.024, y + 0.031, 0.23], 0.146);
 }
 bake(quiver);
+function prop(name, holder, rx, ry, rz, x, y, z, size) {
+  assets.push(
+    loader.loadAsync(name + ".glb").then(({ scene: model }) => {
+      const box = new T.Box3().setFromObject(model),
+        c = box.getCenter(V()),
+        s = size / box.getSize(V()).z;
+      model.position.copy(c).multiplyScalar(-s);
+      model.scale.setScalar(s);
+      holder.clear();
+      let mount = group(holder, x, y, z);
+      mount.rotation.set(rx, ry, rz, "ZYX");
+      mount.add(model);
+    }),
+  );
+}
+prop("bow", bow, -pi / 2, 0, 0, 0, 0, 0.12, 1.88);
+prop("quiver", quiver, pi / 2, 0, -0.64, 0.17, 1.43, 0.27, 1.19);
+assets.push(
+  loader.loadAsync("horse.glb").then(({ scene: model, animations }) => {
+    for (let side of [-1, 1]) {
+      let mount = group(horseTeam, side * 0.8, -0.039, -3.01),
+        h = clone(model);
+      mount.rotation.y = pi;
+      h.scale.setScalar(0.516);
+      mount.add(h);
+      h.traverse((n) => {
+        if (n.isMesh) {
+          n.frustumCulled = false;
+          n.material.roughness = 0.66;
+          n.material.metalness = 0.08;
+          if (n.material.name === "Main") n.material.color.setHex(0xfff0da);
+        }
+      });
+      let mixer = new T.AnimationMixer(h),
+        acts = ["Idle", "Walk", "Gallop"].map((name) =>
+          mixer.clipAction(animations.find((a) => a.name === name)).play(),
+        );
+      horses.push({ mixer, acts, side });
+      for (let i of [-1, 1])
+        link(
+          mount,
+          iron,
+          [i * 0.29, 1.89, 1.39],
+          [i * 0.17 + side * 0.45, 1.39, -2.06],
+          0.014,
+        );
+    }
+    oldTeam.forEach((o) => (o.visible = false));
+  }),
+);
+let speed = 0;
+function animateTeam(run, delta, dt) {
+  speed = mix(
+    speed,
+    abs(delta) > 15 ? 0 : min(6, abs(delta) / max(dt, 0.001)),
+    1 - Math.exp(-dt * 6),
+  );
+  let go = ease(speed / 0.62),
+    gallop = ease((speed - 1.35) / 1.8);
+  for (let { acts, mixer, side } of horses) {
+    const [idle, walk, fast] = acts;
+    idle.setEffectiveWeight(1 - go);
+    walk.setEffectiveWeight(go * (1 - gallop));
+    fast.setEffectiveWeight(go * gallop);
+    for (let [act, cycle] of [
+      [idle, t / 3.33],
+      [walk, run / 2.08],
+      [fast, run / 4.45],
+    ])
+      act.time = ((cycle + (side > 0 ? 0.18 : 0)) % 1) * act.getClip().duration;
+    mixer.update(0);
+  }
+}
 const scarf = new T.Mesh(
   new T.PlaneGeometry(1, 1, 38, 6),
   new T.MeshStandardMaterial({
@@ -729,7 +922,7 @@ for (let s of [-1, 1]) {
 for (let s of [-1, 1]) shadow(horseTeam, s * 0.78, -3.24, 2.3, 4.1, 0.92);
 let motes = new T.BufferGeometry(),
   data = [];
-for (let i = 0; i < 3300; i++)
+for (let i = 0; i < (software ? 1200 : 3000); i++)
   data.push((rand() - 0.5) * 95, rand() ** 2 * 14, rand() * 86 - 22);
 motes.setAttribute("position", new T.Float32BufferAttribute(data, 3));
 let dust = new T.Points(
@@ -746,7 +939,7 @@ let dust = new T.Points(
 );
 scene.add(dust);
 let clouds = [];
-for (let i = 0; i < 38; i++) {
+for (let i = 0; i < (software ? 13 : 30); i++) {
   let puff = new T.Sprite(
     new T.SpriteMaterial({
       map: soft,
@@ -819,7 +1012,7 @@ for (let s of [-1, 1]) {
   trail.push(m);
 }
 let wake = [];
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < (software ? 14 : 36); i++) {
   let a = new T.Sprite(
     new T.SpriteMaterial({
       map: soft,
@@ -833,7 +1026,7 @@ for (let i = 0; i < 40; i++) {
   wake.push(a);
 }
 let pages = [
-  ["Kurukshetra  ·  Day XIII", "Abhimanyu", "Enter the formation"],
+  ["Kurukshetra  ·  Day XIII", "Abhimanyu", "Play the journey"],
   [
     "I    /    The wheel",
     "From the ridge, Drona’s army looked like a wheel. Then one of its spokes raised a spear.",
@@ -882,16 +1075,47 @@ let p = 0,
   reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const dialog = $("dialog"),
   main = $("main");
+let playing = false,
+  loop = false,
+  fastLook = false,
+  prevRun = 0,
+  focusYaw = 0,
+  focusTilt = 0;
+function play(on) {
+  playing = on;
+  if (!on) fastLook = false;
+  document.body.classList.toggle("playing", on);
+  $("#play").innerText = on ? "Ⅱ  Pause" : "▶  Play";
+  $("#play").setAttribute("aria-pressed", on);
+}
+function toggle() {
+  if (!playing && p >= 7.99 && !loop) {
+    p = target = 0;
+    display(0);
+  }
+  play(!playing);
+}
+$("#play").onclick = toggle;
+$("#loop").onclick = () => {
+  loop = !loop;
+  $("#loop").setAttribute("aria-pressed", loop);
+  if (loop && !playing) play(true);
+  if (!loop && p > 8) {
+    p = target = 8;
+    play(false);
+  }
+};
 function seek(v) {
   target = Math.max(0, Math.min(8, v));
 }
 function jump(v) {
-  yaw = tilt = 0;
+  play(false);
+  focusYaw = focusTilt = 0;
   seek(v);
 }
 function setRide(on) {
   riding = on;
-  yaw = tilt = 0;
+  focusYaw = focusTilt = 0;
   $("#ride").setAttribute("aria-pressed", on);
   $("#ride").textContent = on ? "Wide view" : "Ride along";
 }
@@ -920,7 +1144,7 @@ function display(n) {
   if (chapter === n) return;
   chapter = n;
   $("#ride").hidden = n < 2 || n > 5;
-  if (n < 2 || n > 5) setRide(false);
+  if ((n < 2 || n > 5) && riding) setRide(false);
   let [title, copy, action] = pages[n];
   document.body.classList.toggle("cover", !n);
   main.innerHTML =
@@ -932,16 +1156,25 @@ function display(n) {
       : "<h1>Abhimanyu</h1><em>Inside the Chakravyuha</em>") +
     (action ? "<button id=act>" + action + "<b>→</b></button>" : "") +
     (!n
-      ? "<aside>Scroll to travel &nbsp; · &nbsp; Drag to look around</aside>"
+      ? "<aside>Pinch or scroll to zoom &nbsp; · &nbsp; Drag to orbit</aside>"
       : n === 6
         ? "<aside>Drag to explore the ranks</aside>"
         : "");
-  if (action) $("#act").onclick = () => jump(n === 8 ? 0 : n + 1);
+  if (action)
+    $("#act").onclick = () => {
+      if (n === 0) toggle();
+      else if (n === 8) {
+        p = target = 0;
+        focusYaw = focusTilt = 0;
+        play(true);
+      } else if (playing) fastLook = true;
+      else jump(6);
+    };
   for (let el of [$("nav"), $("section")])
     Array.from(el.children).forEach((a, i) =>
       a.setAttribute("aria-current", i === n),
     );
-  $("#next").style.visibility = n === 8 ? "hidden" : "";
+
   if (!reduced)
     main.animate(
       [
@@ -954,8 +1187,6 @@ function display(n) {
 $("#menu").onclick = () => dialog.showModal();
 $("#close").onclick = () => dialog.close();
 $("#home").onclick = () => jump(0);
-$("#prev").onclick = () => step(-1);
-$("#next").onclick = () => step(1);
 $("#clean").onclick = () => {
   $("#clean").ariaLabel = document.body.classList.toggle("hidden")
     ? "Show text"
@@ -963,43 +1194,90 @@ $("#clean").onclick = () => {
 };
 addEventListener("keydown", (e) => {
   if (dialog.open || e.ctrlKey || e.altKey) return;
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+    e.preventDefault();
+    toggle();
+  }
   if (e.key === "Home") jump(0);
   if (e.key === "End") jump(8);
   if (e.key === "Escape") document.body.classList.remove("hidden");
   if (["ArrowDown", "ArrowRight", "PageDown"].includes(e.key)) step(1);
   if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) step(-1);
 });
+let cv = render.domElement,
+  fingers = new Map(),
+  multi = false;
+function takeOver() {
+  if (playing) {
+    target = min(p, 8);
+    play(false);
+  }
+}
 addEventListener(
   "wheel",
   (e) => {
-    if (dialog.open || e.ctrlKey) return;
+    if (dialog.open) return;
     e.preventDefault();
-    seek(
-      target +
-        Math.max(-0.4, min(0.4, (e.deltaY * (e.deltaMode ? 16 : 1)) / 550)),
-    );
+    takeOver();
+    const amt = e.ctrlKey
+      ? -e.deltaY * 0.013
+      : (e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 360 : 1)) /
+        600;
+    seek(target + Math.max(-0.36, min(0.36, amt)));
   },
   { passive: false },
 );
-let cv = render.domElement;
+function begin() {
+  let [a, b] = fingers.values();
+  drag = !a
+    ? null
+    : b
+      ? { start: target, dist: max(8, Math.hypot(a.x - b.x, a.y - b.y)) }
+      : { ...a, start: target, yaw: focusYaw, tilt: focusTilt };
+}
 cv.onpointerdown = (e) => {
+  multi = fingers.size > 0;
   cv.setPointerCapture(e.pointerId);
-  drag = { x: e.clientX, y: e.clientY, start: target, yaw, tilt };
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  begin();
 };
 cv.onpointermove = (e) => {
-  if (!drag) return;
+  if (!fingers.has(e.pointerId) || !drag) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (fingers.size >= 2) {
+    let [a, b] = fingers.values();
+    takeOver();
+    seek(
+      drag.start +
+        Math.log(max(8, Math.hypot(a.x - b.x, a.y - b.y)) / drag.dist) * 1.42,
+    );
+    return;
+  }
   let dx = e.clientX - drag.x,
     dy = e.clientY - drag.y;
   if (!drag.mode && Math.hypot(dx, dy) > 5)
     drag.mode = abs(dy) > abs(dx) ? "travel" : "orbit";
-  if (drag.mode === "travel")
-    seek(drag.start - dy / max(240, innerHeight * 0.46));
+  if (drag.mode === "travel") {
+    takeOver();
+    seek(drag.start - dy / max(210, innerHeight * 0.46));
+  }
   if (drag.mode === "orbit") {
-    yaw = drag.yaw - (dx * 5) / innerWidth;
-    tilt = max(-0.26, min(0.65, drag.tilt + dy / innerHeight));
+    focusYaw = drag.yaw - (dx * 5) / innerWidth;
+    focusTilt = max(-0.26, min(0.65, drag.tilt + dy / innerHeight));
   }
 };
-cv.onpointercancel = cv.onpointerup = () => (drag = null);
+cv.onpointercancel = cv.onpointerup = (e) => {
+  if (
+    e.type === "pointerup" &&
+    drag &&
+    !drag.mode &&
+    !multi &&
+    fingers.size === 1
+  )
+    toggle();
+  fingers.delete(e.pointerId);
+  begin();
+};
 let audio,
   active = false,
   wind,
@@ -1076,12 +1354,81 @@ const wreck = group();
 wheel(wreck, 1.05);
 wreck.rotation.set(0.15, -0.55, -0.14);
 wreck.position.set(0, 0.64, 0);
+const projections = [],
+  floorPlane = new T.Plane(V(0, 1, 0), -0.027),
+  sunVector = new T.Vector4(-0.37, 0.62, -1, 0);
+for (let parent of [cart, ...wheels, torso, raised, wreck]) {
+  parent.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    let cast = new ShadowMesh(mesh);
+    cast.material.opacity = 0.46;
+    cast.material.color.setHex(0x210e12);
+    cast.material.side = T.DoubleSide;
+    scene.add(cast);
+    projections.push([cast, parent]);
+  });
+}
 const g1 = new T.Color(0xe79347),
   g2 = new T.Color(0x9b4630);
+// Shape-preserving cubic interpolation keeps the chariot moving through passage boundaries.
+function sample(i, u, j) {
+  let a = shots[i][j],
+    b = shots[i + 1][j],
+    s = b - a;
+  function tangent(d, e) {
+    return d * e <= 0 ? 0 : (2 * d * e) / (d + e);
+  }
+  let left = i ? tangent(a - shots[i - 1][j], s) : 0;
+  let right = i < 7 ? tangent(s, shots[i + 2][j] - b) : 0;
+  return mix(a, b, ease(u)) + u * (1 - u) * ((1 - u) * left - u * right);
+}
 function frame(now) {
   requestAnimationFrame(frame);
+  if (document.hidden) {
+    last = now;
+    return;
+  }
+  let dt = min(0.22, max(0.0001, (now - last) / 1000));
+  last = now;
+  if (!dialog.open) {
+    if (!reduced) t += dt;
+    if (playing) {
+      let rate =
+        mix(0.145, 0.103, ease((p - 1.25) / 0.8)) - 0.013 * ease(p - 7);
+      if (p >= 6) fastLook = false;
+      else if (fastLook) rate = 0.85;
+      if (p > 8) rate = 0.24;
+      p += rate * dt;
+      target = p;
+      if (p >= 8 && !loop) {
+        p = target = 8;
+        play(false);
+      }
+      if (p >= 9) {
+        p = target = 0;
+        focusYaw = focusTilt = yaw = tilt = 0;
+      }
+    } else {
+      p +=
+        Math.sign(target - p) *
+        min(
+          abs(target - p) * (1 - Math.exp(-dt * (drag ? 15 : 8.5))),
+          dt * (reduced ? 5 : 1.9 + abs(target - p)),
+        );
+      if (abs(target - p) < 0.0001) p = target;
+    }
+    yaw = mix(yaw, focusYaw, 1 - Math.exp(-dt * 16));
+    tilt = mix(tilt, focusTilt, 1 - Math.exp(-dt * 16));
+  }
+  const pos = min(8, p),
+    ix = min(7, Math.floor(pos)),
+    u = pos - ix,
+    k = ease(u),
+    read = (i) => sample(ix, u, i);
+  display(Math.round(pos));
+  $("#line").style.transform = "scaleX(" + pos / 8 + ")";
   if (sync) {
-    let state = gl.clientWaitSync(sync, 0, 0);
+    const state = gl.clientWaitSync(sync, 0, 0);
     if (state === gl.TIMEOUT_EXPIRED) {
       skipped++;
       return;
@@ -1091,47 +1438,32 @@ function frame(now) {
   }
   if (
     !drag &&
+    !playing &&
     target === p &&
     rideMix === Number(riding) &&
-    now - last < (reduced ? 210 : 32) &&
+    now - lastDraw < (reduced ? 180 : 32) &&
     chapter !== -1
   )
     return;
-  let dt = min(0.5, (now - last) / 1000);
-  last = now;
-  if (dt > 0.05) slow++;
+  const elapsed = now - lastDraw;
+  lastDraw = now;
+  if (elapsed > 43) slow++;
   else slow = max(0, slow - 1);
-  if (slow > 12 && scale > 0.64) {
+  if (slow > 10 && scale > 0.61) {
     scale *= 0.84;
     slow = 0;
     resize();
   }
-  if (!dialog.open && !reduced) t += min(0.08, dt);
-  let prev = p;
-  if (!dialog.open)
-    p +=
-      Math.sign(target - p) *
-      min(
-        abs(target - p) * (1 - Math.exp(-dt * 7)),
-        dt * (reduced ? 5 : 1.08 + max(0, abs(target - p) - 1) * 1.15),
-      );
-  if (abs(target - p) < 0.001) p = target;
-  let ix = min(7, Math.floor(p)),
-    u = p - ix,
-    k = ease(u),
-    read = (i) => mix(shots[ix][i], shots[ix + 1][i], k);
   let z = read(0),
     r = read(1),
     a = read(2) + yaw,
     b = min(1.48, max(0.035, read(3) + tilt)),
     focus = V(0, read(5), read(4));
+  if (p > 8.5) z = 57;
   let lift = ease((p - 6.64) / 0.23),
-    end = ease((p - 7.35) / 0.65);
+    end = p > 8.5 ? 0 : ease((p - 7.35) / 0.65);
   if (narrow) r *= mix(1.33, 1.16, ease(p - 1));
-  if (p < 1) {
-    r += sin(p * pi) * 11;
-    cam.fov = (narrow ? 61 : 48) - 5 * (1 - k);
-  }
+
   cam.fov = (narrow ? 61 : 48) - 5 * (1 - ease(p));
   cam.position
     .set(sin(a) * r * cos(b), r * sin(b), cos(a) * r * cos(b))
@@ -1145,13 +1477,33 @@ function frame(now) {
     cam.position.lerp(eye, rideMix);
     focus.lerp(look, rideMix);
   }
+  // Dive into the last wheel and pull back from the axle of the opening chariot.
+  let exit = p > 8 ? ease((p - 8) * 2) : 0,
+    entry = p > 8.5 ? ease((p - 8.5) * 2) : 0;
+  if (p > 8) {
+    if (p <= 8.5) {
+      focus.lerp(V(0, 0.64, 0), exit);
+      cam.position.lerp(V(-0.12, 0.66, 0.19), exit);
+    } else {
+      let open = V(0, 1.7, 56.8),
+        ar = 6.1 * (narrow ? 1.33 : 1);
+      focus.set(1.025, 0.81, 57).lerp(open, entry);
+      cam.position
+        .set(1.29, 0.81, 57)
+        .lerp(
+          open.clone().add(V(sin(0.49) * ar, 0.035 * ar, cos(0.49) * ar)),
+          entry,
+        );
+      cam.fov -= entry * 5;
+    }
+  }
   cam.lookAt(focus);
-  let offset = 1 - ease(p);
+  let offset = 1 - ease(p) + entry;
   cam.setViewOffset(
     innerWidth,
     innerHeight,
     -innerWidth * (narrow ? 0 : 0.192 * offset),
-    innerHeight * (narrow ? 0.156 : 0.066),
+    innerHeight * (narrow ? 0.156 : 0.066) * (1 - exit + entry),
     innerWidth,
     innerHeight,
   );
@@ -1185,20 +1537,23 @@ function frame(now) {
     arc.scale.setScalar(0.25 + 2 * age);
     arc.material.opacity = 0.86 * (1 - age);
   }
-  let gone = p > 6.735;
+  let gone = p > 6.735 && p <= 8.5;
   for (let o of [cart, horseTeam, ...wheels]) o.visible = !gone;
-  hero.position.y = 0.9 * (1 - lift);
-  hero.visible = p < 7.57 && rideMix < 0.58;
-  wreck.visible = p >= 7.57;
+  hero.position.y = 0.9 * (p > 8.5 ? 1 : 1 - lift);
+  hero.visible = (p < 7.57 || p > 8.5) && rideMix < 0.58;
+  wreck.visible = p >= 7.57 && p <= 8.5;
   for (let w of wheels) w.rotation.z = (-Math.sign(w.position.x) * run) / 0.76;
-  for (let [leg, shin, i, j, s] of hooves) {
-    let phase = run * 1.86 + i * 1.56 + j * 0.71 + s;
-    leg.rotation.x = 0.52 * sin(phase) * ease(run);
-    shin.rotation.x = -0.75 * max(0, cos(phase)) * ease(run);
-  }
+  animateTeam(run, run - prevRun, min(0.24, elapsed * 0.001));
+  prevRun = run;
+  if (!horses.length)
+    for (let [leg, shin, i, j, s] of hooves) {
+      let phase = run * 1.86 + i * 1.56 + j * 0.71 + s;
+      leg.rotation.x = 0.52 * sin(phase) * ease(run);
+      shin.rotation.x = -0.75 * max(0, cos(phase)) * ease(run);
+    }
   for (let [i, n] of necks.entries())
     n.rotation.x = 0.062 * sin(t * 1.7 + i) + 0.06 * sin(run * 2 + i);
-  pose(t, lift);
+  pose(t, p > 8.5 ? 0 : lift);
   dust.position.set(sin(t * 0.32) * 2, 0.3 * sin(t * 0.6), 0);
   for (let [m, x, h] of clouds) {
     m.position.set(x + 5 * sin(t * 0.19 + h), 1, h);
@@ -1210,19 +1565,36 @@ function frame(now) {
     m.scale.y = max(0.01, run);
   }
   for (let [i, m] of wake.entries()) {
-    let f = (i / 40 + run * 0.16) % 1;
+    let f = (i / wake.length + run * 0.16) % 1;
     m.position.set((i % 2 ? 1 : -1) * (0.91 + f * 1.25), f * 0.8, f * 5 - 0.45);
     m.scale.setScalar(0.5 + f * 2.6);
     m.material.opacity = (1 - f) * 0.27 * ease(run) * (gone ? 0 : 1);
   }
   let flash = max(0, 1 - abs(p - 6.735) * 5.2, 1 - abs(p - 7.57) * 5.2);
-  cv.style.opacity = 1 - 0.42 * flash * flash;
-  display(Math.round(p));
-  $("#line").style.width = p * 12.5 + "%";
+  cv.style.opacity =
+    1 - 0.42 * flash * flash - 0.95 * ease(1 - abs(p - 8.5) * 10);
+  main.style.opacity = 1 - ease((p - 8) / 0.23);
+
+  rig.updateMatrixWorld(true);
+  wreck.updateMatrixWorld(true);
+  sunVector.y = 0.62 - 0.28 * end;
+  for (let [cast, parent] of projections) {
+    cast.visible =
+      parent.visible &&
+      ((parent !== torso && parent !== raised) || hero.visible) &&
+      r < 35;
+    if (cast.visible) cast.update(floorPlane, sunVector);
+  }
   updateRanks();
   render.render(scene, cam);
   sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
   if ($("#load")) $("#load").remove();
 }
-requestAnimationFrame(frame);
+Promise.allSettled(assets).then((results) => {
+  for (let r of results)
+    if (r.status === "rejected")
+      console.warn("Using fallback geometry", r.reason);
+  last = performance.now();
+  requestAnimationFrame(frame);
+});
