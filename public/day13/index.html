@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abhimanyu · An interactive story by Dixit Parmar</title>
+<meta name="theme-color" content="#100f0e">
+<meta name="description" content="He knew how to enter the Chakravyuha. He didn’t know how to leave. A Three.js reading experience by Dixit Parmar.">
+<meta property="og:title" content="Abhimanyu — Inside the Chakravyuha">
+<meta property="og:description" content="Watch an 18-second scene, then take the camera. An interactive Mahabharata retelling by Dixit Parmar.">
+<meta property="og:image" content="https://dixit18.github.io/form-field/day13/card.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dixit18.github.io/form-field/day13/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Cinzel;src:url(../kurukshetra/cinzel.woff);font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#100e0b;color:#fff4df;font:16px Arial,sans-serif;--line:#f6dfb94a;--gold:#e8c486;--gutter:clamp(20px,5vw,94px)}
+button,a,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}a{text-decoration:none}button{border:none;background:none;padding:0}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffd895;outline-offset:3px}
+body>main{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:100svh;padding:0 var(--gutter);overflow:hidden}
+video,.wash{position:absolute;width:100%;height:100%;left:0;top:0;object-fit:cover;z-index:-2;background:center/cover url(light.jpg)}
+.wash{z-index:-1;background:linear-gradient(180deg,#0c0907bb,transparent 23%,transparent 42%,#0d090853 59%,#0e0b09fa 100%),linear-gradient(90deg,#0a060438,transparent 55%)}
+header,.author,.bar,.transport,.enters,.noteshead,.foot{display:flex;align-items:center}header,.bar,.noteshead,.foot{justify-content:space-between}
+header{padding:clamp(18px,4vh,52px) 0;gap:10px}header button,.author{min-height:42px;gap:12px;text-shadow:0 2px 8px #100805}.author{font:500 19px Cinzel,serif;letter-spacing:.035em}
+.wheel{width:37px;aspect-ratio:1;display:block;border-radius:50%;background:radial-gradient(circle,#ebc583 0 9%,transparent 10% 53%,#ebc583 54% 57%,transparent 59%),repeating-conic-gradient(var(--gold) 0 3deg,transparent 3deg 22.5deg);border:1px solid var(--gold)}
+.small,.action,.meta{font:600 11px/1.5 Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em}
+#notes{display:flex;align-items:center;letter-spacing:.1em}button:hover,a:hover{color:var(--gold)}
+section{margin-top:auto;padding:0 0 max(3.8vh,env(safe-area-inset-bottom))}.meta{color:var(--gold);display:flex;align-items:center;gap:14px}.meta:before{content:'';height:1px;width:44px;background:currentColor}
+h1{font:500 clamp(54px,6vw,110px)/1.1 Cinzel,Georgia,serif;letter-spacing:-.055em;margin:13px 0 7px;text-shadow:0 1px 20px #18090077}
+#words{margin:0;font:italic clamp(21px,2vw,34px)/1.28 Georgia,serif;color:#ffe7be;text-shadow:0 2px 10px #100806;min-height:1.3em}
+.enters{gap:23px;margin:clamp(17px,3.4vh,42px) 0 4vh}.action{background:#f5d59e;color:#27180e;padding:17px 22px;display:inline-flex;align-items:center;gap:28px;letter-spacing:.12em}.action:hover{color:#20120a;background:#fff1d0}.action span{font:20px/1 Arial}
+#share{min-height:44px;text-transform:none;letter-spacing:.04em;font-size:13px}
+.transport{gap:16px;border-top:1px solid var(--line);padding-top:12px}
+.transport button{min-width:36px;min-height:44px;font-size:12px}
+#seek,#split{appearance:none;margin:0;height:36px;flex:1;min-width:50px;background:linear-gradient(to right,var(--gold) var(--progress),#fff4df44 var(--progress)) center/100% 2px no-repeat}
+#seek::-webkit-slider-thumb,#split::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:#ffe4af;border-radius:50%}
+#time{font:12px monospace;color:#ecdcc0;white-space:nowrap}#sound{min-width:64px}
+dialog{background:#151412;color:#fdf0dc;width:min(720px,94%);max-height:92dvh;padding:clamp(18px,3.2vw,36px);border:1px solid var(--line);overscroll-behavior:contain}dialog::backdrop{background:#0b0907cc;backdrop-filter:blur(6px)}
+.noteshead button{font-size:27px;width:41px;height:41px}h2{font:400 clamp(26px,4.2vw,42px)/1.15 Georgia,serif;margin:12px 0}dialog p{font:15px/1.55 Arial,sans-serif;color:#d7cbbc}figure{margin:20px 0 10px;position:relative;aspect-ratio:16/9}figure img{position:absolute;width:100%;height:100%;object-fit:cover}#wire{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}figure:after{position:absolute;left:var(--cut);content:'';width:1px;height:100%;background:#ffc579;pointer-events:none}
+.bar{font-size:12px;gap:14px;color:var(--gold)}.foot{border-top:1px solid var(--line);padding-top:20px;font-size:14px;color:var(--gold);gap:15px}.foot a{padding:8px 0;text-decoration:underline;text-underline-offset:5px}
+@media(max-aspect-ratio:1/1){
+video{height:72%;object-position:50% 50%}.wash{background:linear-gradient(#0c090788,transparent 20%,transparent 38%,#100e0b 71%)}.author{font-size:15px;gap:7px}.wheel{width:27px}#notes{font-size:10px;gap:6px}
+h1{font-size:clamp(35px,12.2vw,74px);margin-top:11px}#words{font-size:clamp(19px,5vw,26px);min-height:2.6em}
+.enters{gap:17px;justify-content:space-between;margin:2.6vh 0 2vh}.action{padding:15px 17px;gap:17px}.transport{gap:9px}section{padding-bottom:max(14px,env(safe-area-inset-bottom))}.small,.meta,.action{font-size:10px}#time{font-size:11px}#share{font-size:12px}.transport button{min-width:28px}
+}
+@media(max-height:550px) and (orientation:landscape){header{padding:7px 0}.enters{margin:8px 0}.action{padding:10px 16px}.transport{padding-top:0}section{padding-bottom:2px}h1{font-size:36px;margin:3px 0}#words{font-size:17px}.wash{background:linear-gradient(90deg,#0c0a08b3,transparent 70%),linear-gradient(transparent 46%,#0c0907cb)}}
+#play{display:grid;place-items:center}
+#play:after{content:'';display:block;width:0;height:0;border:7px solid transparent;border-right:0;border-left:11px solid currentColor}
+#play.running:after{border:0;width:5px;height:14px;border-inline:3px solid currentColor}
+@media(max-width:370px){.enters{gap:10px}.action{letter-spacing:.065em;gap:12px;padding-inline:13px}#share{white-space:nowrap}}
+</style></head>
+<body><main>
+<video id="film" muted playsinline loop preload="auto" poster="light.jpg" src="preview.mp4" aria-label="Silent by default. Six shots rendered from the 3D experience."></video><div class="wash"></div>
+<header><a class="author" href="https://github.com/dixit18" target="_blank" rel="noopener"><i class="wheel"></i>Dixit Parmar</a>
+<button id="notes" class="small" aria-haspopup="dialog">How it works <span aria-hidden="true">＋</span></button></header>
+<section>
+<div class="meta" id="label">Mahabharata &nbsp; / &nbsp; Day XIII</div>
+<h1>Abhimanyu</h1>
+<p id="words">“I know the way in.”</p>
+<div class="enters"><a class="action" href="../kurukshetra/">Enter the 3D story <span aria-hidden="true">→</span></a><button id="share">Share link</button></div>
+<div class="transport"><button id="play" aria-label="Play preview"></button><input id="seek" type="range" min="0" max="18" step=".01" value="0" aria-label="Preview time in seconds" style="--progress:0%"><output id="time">0:00 / 0:18</output><button id="sound" aria-pressed="false">Sound off</button></div>
+</section></main>
+<dialog id="details"><div class="noteshead"><span class="meta">Behind the scene</span><button id="close" aria-label="Close">×</button></div>
+<h2>What if you could look back?</h2>
+<p>Bhima promises to follow Abhimanyu into the formation. When the sound of his wheels stops, the reader can turn the camera and see what kept him away.</p>
+<figure style="--cut:42%"><img src="light.jpg" alt="Abhimanyu aiming his bow in the final scene lighting"><img src="wire.jpg" id="wire" alt="The same 3D model with its mesh visible"></figure>
+<div class="bar">Mesh<input type="range" min="0" max="100" value="42" style="--progress:42%" id="split" aria-label="Compare mesh and finished render">Final render</div>
+<p>I built this interactive retelling with Three.js and AI-assisted development. One timeline drives the camera, the opening in the ranks and the incoming arrows. Drag back through the story and the arrows retrace their paths.</p>
+<p>The 18-second preview uses frames rendered from the scene. In the live version, swipe up to travel, drag sideways to orbit or pinch to inspect the models. Dialogue and staging are imagined.</p>
+<div class="foot"><a target="_blank" rel="noopener" href="https://github.com/dixit18/form-field/tree/main/public/kurukshetra">Source &amp; credits</a><a href="../kurukshetra/">Enter the 3D story →</a></div>
+</dialog>
+<script>
+const $=s=>document.querySelector(s),v=$('#film'),play=$('#play'),seek=$('#seek'),sound=$('#sound'),panel=$('#details'),split=$('#split')
+const lines=['“I know the way in.”','“I don’t know the way out.”','“Listen for my wheels,” Bhima promised.','Then the sound behind him stopped.','His bow broke. He lifted a wheel.','At dusk, no son ran to meet Arjuna.']
+let resume=false,dragging=false,restore=false
+function update(){
+ const t=v.currentTime||0
+ if(!dragging)seek.value=t
+ seek.style.setProperty('--progress',t/18*100+'%')
+ $('#time').textContent='0:'+String(Math.floor(t)).padStart(2,'0')+' / 0:18'
+ $('#words').textContent=lines[Math.min(5,Math.floor(t/3))]
+ play.classList.toggle('running',!v.paused);play.setAttribute('aria-label',v.paused?'Play preview':'Pause preview')
+}
+function start(){v.play().catch(update)}
+for(let e of ['timeupdate','pause','play','seeked'])v.addEventListener(e,update)
+play.onclick=()=>v.paused?start():v.pause()
+seek.onpointerdown=()=>{restore=!v.paused;dragging=true;v.pause()}
+seek.oninput=()=>{v.currentTime=Math.min(+seek.value,17.96);update()}
+function release(){if(dragging&&restore)start();dragging=false}
+window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release)
+sound.onclick=()=>{v.muted=!v.muted;sound.textContent=v.muted?'Sound off':'Sound on';sound.setAttribute('aria-pressed',String(!v.muted));if(v.paused&&!v.muted)start()}
+$('#notes').onclick=()=>{resume=!v.paused;v.pause();panel.showModal()}
+$('#close').onclick=()=>panel.close()
+panel.onclose=()=>{if(resume)start()}
+split.oninput=()=>{$('figure').style.setProperty('--cut',split.value+'%');split.style.setProperty('--progress',split.value+'%')}
+$('#share').onclick=async e=>{
+ const url=location.origin+location.pathname
+ try{
+ if(navigator.share)await navigator.share({title:document.title,url})
+ else{await navigator.clipboard.writeText(url);$('#share').textContent='Link copied';setTimeout(()=>$('#share').textContent='Share link',2200)}
+ }catch(error){if(error.name!=='AbortError')window.prompt('Copy this link',url)}
+}
+v.onerror=()=>{$('.transport').hidden=true;$('.transport').style.display='none';v.style.display='none';$('main').style.background='linear-gradient(transparent,#100e0b),url(light.jpg) center/cover';$('#words').textContent='Inside the Chakravyuha'}
+if(v.error)v.onerror();else if(!matchMedia('(prefers-reduced-motion: reduce)').matches)start()
+</script></body></html>
