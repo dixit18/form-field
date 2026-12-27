@@ -315,7 +315,7 @@ for (let s of [-1, 1]) {
     0.108,
   );
 }
-rod(torso, red, 0, 0.8, 0, 0.21, 0.36, 0.44, 20);
+rod(torso, 0x350f0f, 0, 0.8, 0, 0.21, 0.36, 0.44, 20);
 rod(torso, gold, 0, 0.585, 0, 0.36, 0.364, 0.022, 20);
 for (let i = -5; i <= 5; i++) {
   let a = i * 0.266;
@@ -347,6 +347,23 @@ throat.material = new T.MeshStandardMaterial({
   roughness: 0.69,
 });
 // Sculpt, diadem and wind-swept locks in the archer's local coordinates.
+function skinUV(x, y, z) {
+  const stops = [
+    [1.54, 1248],
+    [1.581, 1174],
+    [1.636, 918],
+    [1.68, 767],
+    [1.744, 489],
+    [1.834, 144],
+    [1.95, 4],
+  ];
+  let i = 0;
+  while (i < stops.length - 2 && y > stops[i + 1][0]) i++;
+  let [a, b] = stops[i],
+    [c, d] = stops[i + 1];
+  const px = 627 - x * (4170 - 570 * ease((abs(x) - 0.054) / 0.062));
+  return [clamp(px / 1254), clamp(mix(b, d, clamp((y - a) / (c - a))) / 1254)];
+}
 const farHead = orb(hero, black, 0, 1.76, 0, 0.15, 0.205, 0.167),
   head = group(hero),
   jewels = group(head),
@@ -358,10 +375,14 @@ assets.push(
       face.traverse((o) => {
         if (o.isMesh) {
           o.geometry.computeVertexNormals();
-          o.material = new T.MeshStandardMaterial({
-            vertexColors: true,
-            roughness: 0.64,
-          });
+          o.geometry.deleteAttribute("color");
+          o.material = new T.MeshStandardMaterial({ roughness: 0.59 });
+          o.material.name = "Complexion";
+          let a = o.geometry.attributes.position,
+            uv = [];
+          for (let i = 0; i < a.count; i++)
+            uv.push(...skinUV(a.getX(i), a.getY(i), a.getZ(i)));
+          o.geometry.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
         }
       });
       head.add(face);
@@ -446,42 +467,30 @@ for (let i = 0; i < 36; i++) {
 orb(jewels, gold, 0, 1.848, -0.17, 0.027, 0.043, 0.013, 14);
 orb(jewels, 0xb7090b, 0, 1.848, -0.182, 0.015, 0.026, 0.008, 14);
 for (let s of [-1, 1]) {
-  orb(head, 0xb39977, s * 0.048, 1.744, -0.121, 0.021, 0.008, 0.015, 20);
-  strand(
-    jewels,
-    0x34160e,
-    [
-      [s * 0.023, 1.743, -0.137],
-      [s * 0.041, 1.751, -0.14],
-      [s * 0.058, 1.754, -0.137],
-      [s * 0.072, 1.75, -0.13],
-    ],
-    0.0025,
+  const iris = orb(
+    head,
+    0xffffff,
+    s * 0.047,
+    1.744,
+    -0.118,
+    0.026,
+    0.016,
+    0.018,
+    24,
   );
-  strand(
-    jewels,
-    0x743920,
-    [
-      [s * 0.024, 1.742, -0.135],
-      [s * 0.044, 1.736, -0.138],
-      [s * 0.06, 1.737, -0.135],
-      [s * 0.071, 1.748, -0.13],
-    ],
-    0.0019,
-  );
-  orb(head, 0x180b08, s * 0.048, 1.745, -0.136, 0.0078, 0.0078, 0.003, 16);
-  orb(head, 0xffe4bf, s * 0.05, 1.748, -0.139, 0.0016, 0.0016, 0.001, 8);
-  strand(
-    jewels,
-    0x1c1011,
-    [
-      [s * 0.015, 1.761, -0.149],
-      [s * 0.039, 1.768, -0.143],
-      [s * 0.062, 1.774, -0.136],
-      [s * 0.08, 1.77, -0.122],
-    ],
-    0.0046,
-  );
+  let a = iris.geometry.attributes.position,
+    u = iris.geometry.attributes.uv;
+  for (let i = 0; i < a.count; i++)
+    u.setXY(
+      i,
+      ...skinUV(
+        a.getX(i) + iris.position.x,
+        a.getY(i) + iris.position.y,
+        -0.132,
+      ),
+    );
+  iris.material = new T.MeshStandardMaterial({ roughness: 0.27 });
+  iris.material.name = "Iris";
   ring(jewels, gold, s * 0.13, 1.678, -0.054, 0.028, 0.004, 0, 0.53 * s);
   orb(jewels, gold, s * 0.128, 1.707, -0.055, 0.011, 0.011, 0.009);
   orb(jewels, brass, s * 0.127, 1.65, -0.055, 0.009, 0.013, 0.009);
@@ -489,7 +498,7 @@ for (let s of [-1, 1]) {
 // Chased leaf diadem with a central garnet.
 for (let i = -6; i <= 6; i++) {
   let a = i * 0.214,
-    h = 0.048 + 0.118 * Math.exp(-abs(i) * 0.71);
+    h = 0.039 + 0.076 * Math.exp(-abs(i) * 0.71);
   let leaf = (u, t) => {
     let b = a + (u - 0.5) * (0.234 - 0.219 * t + 0.07 * sin(pi * t)),
       r =
@@ -536,7 +545,7 @@ for (let s of [-1, 1]) {
     0.005,
   );
 }
-orb(jewels, 0xc2290c, 0, 1.794, -0.153, 0.005, 0.025, 0.004, 9);
+
 bake(jewels);
 jewels.children[0].material = worked;
 bake(hair);
@@ -674,8 +683,22 @@ for (let s of [-1, 1]) {
   let upper = group(hero, s * 0.355, 1.4, 0),
     lower = group(hero),
     hand = group(hero);
-  orb(upper, skin, 0, 0.194, 0, 0.096, 0.193, 0.099, 18);
-  orb(upper, skin, 0, 0.339, 0, 0.078, 0.076, 0.078, 14);
+  orb(upper, 0x341818, 0, 0.194, 0, 0.087, 0.191, 0.091, 16);
+  orb(upper, 0x3e211b, 0, 0.339, 0, 0.074, 0.071, 0.074, 12);
+  // Pleated cloth following the biceps to the inner elbow.
+  let sleeve = (u, v) => {
+    let a = u * tau,
+      r =
+        0.096 -
+        0.026 * v +
+        0.005 * sin(36 * v + cos(a * 2) * 1.86) +
+        0.002 * cos(a * 8 + 6 * v);
+    return [r * sin(a), 0.169 + 0.19 * v + 0.013 * cos(a + v * 11), r * cos(a)];
+  };
+  surface(upper, 0x521712, sleeve, 28, 25);
+  for (let t of [0.2, 0.25, 0.72, 0.78, 0.82])
+    wire(upper, t === 0.25 ? gold : 0x2f1814, (u) => sleeve(u, t), 0.003, 24);
+
   for (let j = 0; j < 3; j++)
     rod(
       upper,
@@ -702,7 +725,19 @@ for (let s of [-1, 1]) {
       6,
     );
   }
-  rod(lower, skin, 0, 0.17, 0, 0.059, 0.086, 0.34, 24);
+  rod(lower, 0x3e211b, 0, 0.17, 0, 0.059, 0.086, 0.34, 24);
+  for (let j = 0; j < 6; j++)
+    rod(
+      lower,
+      j === 4 ? 0xb28154 : 0x422322,
+      0,
+      0.006 + j * 0.014,
+      0,
+      0.082 + 0.004 * j,
+      0.087 + 0.004 * j,
+      0.016,
+      19,
+    ).rotation.x = 0.058 * sin(j * 2);
   rod(lower, iron, 0, 0.201, 0, 0.068, 0.104, 0.247, 32);
   for (let j = 0; j < 7; j++) {
     let t = [0, 0.07, 0.11, 0.44, 0.83, 0.9, 1][j],
@@ -733,13 +768,13 @@ for (let s of [-1, 1]) {
       10,
     );
   }
-  orb(hand, skin, 0, 0, 0, 0.063, 0.085, 0.061);
+  orb(hand, 0x582e20, 0, 0, 0, 0.063, 0.085, 0.061);
   for (let j = 0; j < 4; j++) {
     let y = 0.053 - j * 0.034;
-    orb(hand, skin, s * 0.024, y, -0.061, 0.023, 0.02, 0.022, 9);
+    orb(hand, 0x582e20, s * 0.024, y, -0.061, 0.023, 0.02, 0.022, 9);
     link(
       hand,
-      skin,
+      0x582e20,
       [s * 0.04, y, -0.024],
       [s * 0.022, y, -0.067],
       0.021,
@@ -747,7 +782,7 @@ for (let s of [-1, 1]) {
     );
     link(
       hand,
-      skin,
+      0x582e20,
       [s * 0.022, y, -0.067],
       [-s * 0.035, y - 0.004, -0.06],
       0.018,
@@ -756,7 +791,7 @@ for (let s of [-1, 1]) {
   }
   link(
     hand,
-    skin,
+    0x582e20,
     [-s * 0.048, 0.065, 0.008],
     [-s * 0.064, 0.012, -0.049],
     0.025,
@@ -976,6 +1011,15 @@ for (let [model, animations, file] of [
     trs: true,
   });
   const doc = await io.readBinary(new Uint8Array(bin));
+  if (file === "abhimanyu") {
+    const scan = doc
+      .createTexture("Face")
+      .setImage(new Uint8Array(readFileSync("skin.jpg")))
+      .setMimeType("image/jpeg");
+    for (let mat of doc.getRoot().listMaterials())
+      if (["Iris", "Complexion"].includes(mat.getName()))
+        mat.setBaseColorTexture(scan);
+  }
   await doc.transform(
     weld(),
     dedup(),
