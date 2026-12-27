@@ -89,3 +89,11 @@ header div{padding:0 8px;border-radius:26px;background:#120c0b47;backdrop-filter
 #tools span{letter-spacing:.04em}
 #tools #lens{height:32px}
 @media(max-width:390px){header div{padding:0 2px}}
+
+.cover.playing aside{visibility:visible}
+.cover.playing #act{display:none}
+body.playing #play:not(:focus-visible){position:absolute;width:1px;height:1px;min-width:0;min-height:0;clip-path:inset(100%);overflow:hidden}
+body.cover:not(.playing) #play{display:flex;visibility:visible}
+.cover:not(.playing) #act{display:none}
+body.playing footer{gap:16px}
+@media(max-aspect-ratio:1){.cover main{bottom:17dvh}}

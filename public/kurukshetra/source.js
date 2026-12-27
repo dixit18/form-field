@@ -131,7 +131,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),
     assets = [];
   const mainModels = Promise.all(
-    ["abhimanyu", "ratha"].map((name) => loader.loadAsync(name + ".glb?v=7")),
+    ["abhimanyu", "ratha"].map((name) => loader.loadAsync(name + ".glb?v=9")),
   );
   const pano = await new T.TextureLoader().loadAsync(panoramaURL);
   pano.wrapS = T.RepeatWrapping;
@@ -1528,12 +1528,19 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   const dialog = $("dialog"),
     main = $("main");
   let playing = false,
-    loop = false,
+    loop = true,
     fastLook = false,
     prevRun = 0,
     focusYaw = 0,
     focusTilt = 0;
+  let advanceAfter = 0,
+    away = false;
+  function waitForReader(ms) {
+    advanceAfter = performance.now() + ms;
+  }
   function play(on) {
+    if (on) advanceAfter = 0;
+
     playing = on;
     if (!on) fastLook = false;
     document.body.classList.toggle("playing", on);
@@ -1562,10 +1569,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     target = Math.max(0, Math.min(8, v));
   }
   function jump(v) {
+    const continueAfter = free ? autoBefore : playing;
     cockpit(false);
-    play(false);
+    play(continueAfter);
     focusYaw = focusTilt = 0;
     seek(v);
+    waitForReader(2300);
   }
   function setRide(on) {
     riding = on;
@@ -1602,6 +1611,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     $("#ride").hidden = n < 2 || n > 5;
     if ((n < 2 || n > 5) && riding) setRide(false);
     let [title, copy, action] = pages[n];
+    if (n === 0 && playing) action = null;
     document.body.classList.toggle("cover", !n);
     main.innerHTML =
       "<small>" +
@@ -1612,7 +1622,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         : "<h1>Abhimanyu</h1><em>Inside the Chakravyuha</em>") +
       (action ? "<button id=act>" + action + "<b>→</b></button>" : "") +
       (!n
-        ? "<aside>Pinch to zoom &nbsp; · &nbsp; Swipe up to travel</aside>"
+        ? "<aside>Hold to pause &nbsp; · &nbsp; Pinch to zoom</aside>"
         : n === 6
           ? "<aside>Drag to explore the ranks</aside>"
           : "");
@@ -1640,6 +1650,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         { duration: 440 },
       );
   }
+  $("#loop").setAttribute("aria-pressed", "true");
   $("#menu").onclick = () => dialog.showModal();
   $("#close").onclick = () => dialog.close();
   $("#home").onclick = () => jump(0);
@@ -1741,7 +1752,10 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   $("#explore").onclick = () => {
     if (free) {
       cockpit(false);
-      if (autoBefore) play(true);
+      if (autoBefore) {
+        play(true);
+        waitForReader(700);
+      }
     } else cockpit(true);
   };
   $("#focusHero").onclick = () => frameSubject(0);
@@ -1759,6 +1773,24 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       play(false);
     }
   }
+  function leaveScene() {
+    away = true;
+    drag = null;
+    fingers.clear();
+    last = performance.now();
+  }
+  function returnToScene() {
+    away = false;
+    last = performance.now();
+  }
+  addEventListener("blur", leaveScene);
+  addEventListener("pagehide", leaveScene);
+  addEventListener("focus", returnToScene);
+  addEventListener("pageshow", returnToScene);
+  document.addEventListener("visibilitychange", () =>
+    document.hidden ? leaveScene() : returnToScene(),
+  );
+
   addEventListener(
     "wheel",
     (e) => {
@@ -1780,7 +1812,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         );
         return;
       }
-      takeOver();
+      waitForReader(1650);
       const amt = e.ctrlKey
         ? -e.deltaY * 0.013
         : (e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 360 : 1)) /
@@ -1853,7 +1885,6 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       return;
     }
     if (drag.mode === "travel") {
-      takeOver();
       seek(drag.start - dy / max(210, innerHeight * 0.46));
     }
     if (drag.mode === "orbit") {
@@ -1862,15 +1893,8 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     }
   };
   cv.onpointercancel = cv.onpointerup = (e) => {
-    if (
-      !free &&
-      e.type === "pointerup" &&
-      drag &&
-      !drag.mode &&
-      !multi &&
-      fingers.size === 1
-    )
-      toggle();
+    if (!free && drag && fingers.size === 1)
+      waitForReader(drag.mode ? 1600 : 650);
     fingers.delete(e.pointerId);
     begin();
   };
@@ -1919,7 +1943,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   };
   // Camera keys are relative to the axle. Unwrapped azimuth keeps the reverse journey exact.
   let shots = [
-    [57, 2.24, 2.32, 0.015, 57, 2.46, 4],
+    [57, 3.08, 2.23, 0.015, 57, 2.34, 4],
     [57, 82, 0, 1.12, 0, 0, 1],
     [57, 7.9, 1.39, 0.053, 55.61, 1.46, 0.05],
     [50, 5.7, 0.54, 0.29, 48.5, 1.32, 1.3],
@@ -1994,15 +2018,21 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   }
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) {
+    if (document.hidden || away) {
       last = now;
       return;
     }
     let dt = min(0.22, max(0.0001, (now - last) / 1000));
     last = now;
     if (!dialog.open) {
-      if (!reduced) t += dt;
-      if (playing) {
+      if (!reduced && !fingers.size && !free) t += dt;
+      if (
+        playing &&
+        !free &&
+        !fingers.size &&
+        now >= advanceAfter &&
+        abs(target - p) < 0.004
+      ) {
         let rate =
           mix(0.145, 0.103, ease((p - 1.25) / 0.8)) - 0.013 * ease(p - 7);
         if (p >= 6) fastLook = false;
@@ -2015,6 +2045,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
           play(false);
         }
         if (p >= 9) {
+          waitForReader(2100);
           p = target = 0;
           focusYaw = focusTilt = yaw = tilt = 0;
         }
@@ -2073,7 +2104,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       focus = V(0, read(5), read(4));
     if (p < 1) {
       focus.z = 57 * (1 - ease((p - 0.17) / 0.83));
-      r = 2.24 + 79.76 * ease(p ** 1.24);
+      r = 3.08 + 78.92 * ease(p ** 1.24);
     }
     if (p > 8.5) z = 57;
     let lift = ease((p - 6.64) / 0.23),
@@ -2102,13 +2133,13 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         focus.lerp(V(0, 0.64, 0), exit);
         cam.position.lerp(V(-0.12, 0.66, 0.19), exit);
       } else {
-        let open = V(0, 2.46, 57),
-          ar = 2.24 * (narrow ? 1.33 : 1);
+        let open = V(0, 2.34, 57),
+          ar = 3.08 * (narrow ? 1.33 : 1);
         focus.set(1.025, 0.81, 57).lerp(open, entry);
         cam.position
           .set(1.29, 0.81, 57)
           .lerp(
-            open.clone().add(V(sin(2.32) * ar, 0.035 * ar, cos(2.32) * ar)),
+            open.clone().add(V(sin(2.23) * ar, 0.035 * ar, cos(2.23) * ar)),
             entry,
           );
         cam.fov -= entry * 5;
@@ -2302,6 +2333,10 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     for (let r of results)
       if (r.status === "rejected")
         console.warn("Using fallback geometry", r.reason);
+    if (!reduced) {
+      play(true);
+      waitForReader(2700);
+    }
     last = performance.now();
     requestAnimationFrame(frame);
   });

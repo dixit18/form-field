@@ -498,7 +498,7 @@ for (let s of [-1, 1]) {
 // Chased leaf diadem with a central garnet.
 for (let i = -6; i <= 6; i++) {
   let a = i * 0.214,
-    h = 0.039 + 0.076 * Math.exp(-abs(i) * 0.71);
+    h = 0.028 + 0.061 * Math.exp(-abs(i) * 0.71);
   let leaf = (u, t) => {
     let b = a + (u - 0.5) * (0.234 - 0.219 * t + 0.07 * sin(pi * t)),
       r =
@@ -648,7 +648,7 @@ orb(cuirass, brass, 0, 1.215, -0.33, 0.079, 0.079, 0.024, 22);
 ring(cuirass, gold, 0, 1.215, -0.349, 0.067, 0.006);
 ring(cuirass, gold, 0, 1.215, -0.355, 0.039, 0.004);
 orb(cuirass, 0x9c0913, 0, 1.215, -0.355, 0.033, 0.033, 0.019, 12);
-bake(cuirass);
+bake(cuirass).scale(0.902, 1, 0.94);
 cuirass.children[0].material = worked;
 for (let s of [-1, 1]) {
   // Three overlapping plates, each with rolled edges and radial fluting.
@@ -680,7 +680,7 @@ for (let s of [-1, 1]) {
       orb(torso, gold, ...plate(k / 15, 0.75), 0.006, 0.006, 0.006, 6);
   }
   orb(torso, iron, s * 0.34, 1.44, 0, 0.145, 0.123, 0.17, 20);
-  let upper = group(hero, s * 0.355, 1.4, 0),
+  let upper = group(hero, s * 0.319, 1.4, 0),
     lower = group(hero),
     hand = group(hero);
   orb(upper, 0x341818, 0, 0.194, 0, 0.087, 0.191, 0.091, 16);
@@ -768,36 +768,45 @@ for (let s of [-1, 1]) {
       10,
     );
   }
-  orb(hand, 0x582e20, 0, 0, 0, 0.063, 0.085, 0.061);
+  // The bow hand closes around the grip. The other hooks two fingers over the string.
+  const skinTone = 0xac6846;
+  orb(hand, skinTone, s * 0.026, 0, 0.021, 0.039, 0.061, 0.049, 15);
   for (let j = 0; j < 4; j++) {
-    let y = 0.053 - j * 0.034;
-    orb(hand, 0x582e20, s * 0.024, y, -0.061, 0.023, 0.02, 0.022, 9);
-    link(
-      hand,
-      0x582e20,
-      [s * 0.04, y, -0.024],
-      [s * 0.022, y, -0.067],
-      0.021,
-      0.018,
-    );
-    link(
-      hand,
-      0x582e20,
-      [s * 0.022, y, -0.067],
-      [-s * 0.035, y - 0.004, -0.06],
-      0.018,
-      0.015,
-    );
+    let y = 0.042 - j * 0.028,
+      h = 0.0127 - j * 0.00056,
+      f = s > 0 ? 0.015 * j : 0;
+    let path = [
+      [s * 0.049, y, 0.016],
+      [s * 0.051, y, -0.023 + f],
+      [s * 0.033, y - 0.002, -0.051 + f],
+      [-s * 0.009, y - 0.003, -0.051 + f],
+      [-s * 0.025, y - 0.006, -0.034 + f],
+    ];
+    for (let k = 0; k < 4; k++) {
+      let r = h * (1.14 - 0.072 * k);
+      link(hand, skinTone, path[k], path[k + 1], r, r - 0.001, 9);
+      orb(hand, skinTone, ...path[k + 1], r, r, r, 8);
+    }
   }
-  link(
+  strand(
     hand,
-    0x582e20,
-    [-s * 0.048, 0.065, 0.008],
-    [-s * 0.064, 0.012, -0.049],
-    0.025,
-    0.019,
+    skinTone,
+    [
+      [s * 0.029, 0.022, 0.047],
+      [s * 0.004, 0.048, 0.023],
+      [-s * 0.023, 0.05, -0.002],
+      [-s * 0.036, 0.027, -0.03],
+    ],
+    0.017,
   );
+  orb(hand, 0xd1906b, -s * 0.041, 0.028, -0.031, 0.009, 0.012, 0.01, 9);
   bake(hand);
+  hand.children[0].material = new T.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0,
+    roughness: 0.73,
+  });
+  hand.children[0].material.name = "Hands";
   if (s === -1) {
     bow = group(hand);
     for (let j = -15; j < 15; j++) {
@@ -811,8 +820,8 @@ for (let s of [-1, 1]) {
     link(bow, [0xeee4a1][0], [0, -0.94, 0.25], [0, 0.94, 0.25], 0.004);
     bake(bow);
   }
-  bake(upper);
-  bake(lower);
+  bake(upper).scale(0.81, 1, 0.81);
+  bake(lower).scale(0.72, 1, 0.72);
   arms.push([upper, lower, hand, s]);
 }
 // Pleated wrap and embroidered selvage.
@@ -845,7 +854,7 @@ for (let i = 0; i < 35; i++) {
   surface(torso, i % 2 ? 0x412523 : 0x2c1919, fn, 5, 5);
   wire(torso, 0xb98342, (u) => fn(u, 0.945), 0.004, 5);
 }
-bake(torso);
+bake(torso).scale(0.902, 1, 0.94);
 torso.children[0].material = worked;
 for (let o of [cart, ...wheels, raised]) o.children[0].material = worked;
 let cartTrim = group(cart);
@@ -899,12 +908,12 @@ function clip(title, poses) {
       let ue = V(s * 0.477, 1.13, -0.168),
         hand = V(s * 0.37, 1.28, -0.44);
       if (s === 1) {
-        ue.lerp(V(0.591, 1.342, 0.148), draw);
+        ue.lerp(V(0.511, 1.42, 0.132), draw);
         hand.x = 0.18;
-        hand.lerp(V(0.135, 1.473, -0.232), draw);
+        hand.lerp(V(0.123, 1.537, -0.225), draw);
       } else {
-        ue.lerp(V(-0.372, 1.42, -0.32), draw);
-        hand.lerp(V(-0.259, 1.393, -0.655), draw);
+        ue.lerp(V(-0.387, 1.449, -0.33), draw);
+        hand.lerp(V(-0.312, 1.49, -0.681), draw);
       }
       ue.lerp(V(s * 0.55, 1.775, -0.21), high);
       hand.lerp(V(s * 0.54, 2.215, -0.19), high);
