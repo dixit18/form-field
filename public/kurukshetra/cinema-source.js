@@ -932,6 +932,406 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       }
       if (o.material.name === "Leather") o.material = hide;
     });
+  // Abhimanyu. Dimensions are in the archer's local frame, facing -Z.
+  const locksTime = { value: 0 };
+  {
+    let state = 61;
+    const rng = () =>
+      (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+    hair.clear();
+    jewels.clear();
+    head.scale.set(0.87, 0.88, 0.875);
+    head.position.set(0, 0.187, -0.017);
+    const neck = warrior.scene
+      .getObjectByName("Abhimanyu")
+      .children.find((o) => o.isMesh);
+    if (neck) neck.visible = false;
+    const skinMat = new T.MeshStandardMaterial({
+      color: 0xb8724d,
+      roughness: 0.71,
+    });
+    const throat = new T.Mesh(
+      new T.LatheGeometry(
+        [
+          [0.111, 1.427],
+          [0.102, 1.494],
+          [0.087, 1.547],
+          [0.081, 1.59],
+          [0.085, 1.633],
+          [0.087, 1.67],
+        ].map((a) => new T.Vector2(...a)),
+        32,
+      ),
+      skinMat,
+    );
+    throat.rotation.x = -0.142;
+    throat.position.z = 0.213;
+    throat.scale.z = 1.1;
+    head.parent.add(throat);
+    head.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material.color.setHex(0xfff1de);
+      o.material.emissiveMap = o.material.map;
+      o.material.emissive.setHex(0xffb18c);
+      o.material.emissiveIntensity = 0.17;
+      o.material.roughness = o.material.name === "Iris" ? 0.32 : 0.68;
+      o.material.envMap = reflect;
+      o.material.envMapIntensity = 0.36;
+    });
+    // Tapered curved locks with strand highlights and wind increasing towards the ends.
+    function sweep(root, col, points, r, tip = 0.02, n = 17, detail = 6) {
+      let curve = new T.CatmullRomCurve3(points.map((q) => V(...q)));
+      let geo = new T.TubeGeometry(curve, n, r, detail, false),
+        a = geo.attributes.position;
+      for (let i = 0; i <= n; i++) {
+        let v = i / n,
+          c = curve.getPointAt(v),
+          w = mix(1, tip, v ** 1.6);
+        for (let j = 0; j <= detail; j++) {
+          let k = i * (detail + 1) + j;
+          a.setXYZ(
+            k,
+            mix(c.x, a.getX(k), w),
+            mix(c.y, a.getY(k), w),
+            mix(c.z, a.getZ(k), w),
+          );
+        }
+      }
+      put(root, geo, col);
+    }
+    const ink = 0x170f11;
+    orb(hair, ink, 0, 1.835, 0.032, 0.137, 0.133, 0.161, 36);
+    orb(hair, ink, 0, 1.73, 0.077, 0.132, 0.165, 0.126, 32);
+    for (let i = 0; i < 118; i++) {
+      const a = (rng() - 0.5) * 3.72,
+        s = sin(a),
+        c = cos(a),
+        bend = 0.023 * rng(),
+        length = 0.24 + 0.33 * rng(),
+        swing = 0.16 + 0.21 * rng(),
+        w = 0.95 + 0.12 * rng();
+      let points = [];
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8;
+        points.push([
+          s * (0.138 * w + 0.035 * u) + bend * sin(10 * u + i) - u * u * 0.11,
+          1.845 - u * length,
+          0.036 + 0.173 * c * w + swing * u * u + 0.026 * sin(9 * u + i) * u,
+        ]);
+      }
+      sweep(
+        hair,
+        [0x1a1110, 0x100e12, 0x291a16, 0x201617][i % 4],
+        points,
+        i < 68 ? 0.01 + rng() * 0.011 : 0.001 + rng() * 0.004,
+      );
+    }
+    for (const s of [-1, 1]) {
+      for (let j = 0; j < 44; j++) {
+        const u = j / 44,
+          h = 0.011 * rng();
+        sweep(
+          hair,
+          j % 4 ? ink : 0x37241b,
+          [
+            [s * (0.006 + 0.127 * u), 1.834, -0.142 + 0.096 * u * u],
+            [
+              s * (0.018 + 0.112 * u),
+              1.902 - 0.058 * u * u,
+              -0.125 + 0.064 * u * u,
+            ],
+            [
+              s * (0.025 + 0.112 * u),
+              1.96 - 0.095 * u * u + h,
+              -0.065 + 0.05 * u,
+            ],
+            [s * (0.012 + 0.13 * u), 1.969 - 0.082 * u * u + h, 0.038],
+            [s * 0.12 * u, 1.928 - 0.068 * u, 0.14],
+            [s * 0.108 * u, 1.796, 0.198],
+          ],
+          0.004 + rng() * 0.011,
+          0.48,
+        );
+      }
+      for (let i = 0; i < 15; i++) {
+        let d = 0.018 * rng();
+        sweep(
+          hair,
+          i % 3 ? ink : 0x39271a,
+          [
+            [0.12 * s, 1.846, -0.069],
+            [0.129 * s, 1.795, -0.062 - d],
+            [0.126 * s, 1.733, -0.074 - d],
+            [0.132 * s, 1.677, -0.056 - d],
+            [s * (0.11 + 0.027 * rng()), 1.582 + 0.089 * rng(), -0.049 + d],
+          ],
+          i === 0 ? 0.011 : 0.001 + 0.003 * rng(),
+        );
+      }
+    }
+    bake(hair);
+    const mane = hair.children[0];
+    mane.material = new T.MeshStandardMaterial({
+      vertexColors: true,
+      envMap: reflect,
+      envMapIntensity: 0.44,
+      roughness: 0.54,
+      side: T.DoubleSide,
+    });
+    mane.material.onBeforeCompile = (sh) => {
+      sh.uniforms.clockHair = locksTime;
+      sh.vertexShader =
+        "uniform float clockHair; varying vec2 threadUV;\n" +
+        sh.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+ threadUV=uv;
+ float drape=smoothstep(0.0,.44,1.76-position.y)*smoothstep(-.05,.23,position.z);
+ transformed.x+=drape*(.073*sin(clockHair*3.2+position.y*13.+position.z*9.)-.06);
+ transformed.y+=drape*.032*cos(clockHair*3.7+position.x*12.+position.z*5.);`,
+        );
+      sh.fragmentShader =
+        "varying vec2 threadUV;\n" +
+        sh.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ float phase=threadUV.y*89.+sin(threadUV.x*6.);
+ diffuseColor.rgb*=1.+.52*sin(phase)*(1.-smoothstep(.2,3.,fwidth(phase)));`,
+        );
+    };
+    // Kiritam band, granulated borders and kundala earrings
+    const honey = 0xf7bb50,
+      shadowGold = 0x92521c,
+      stone = 0x990c1a;
+    for (const s of [-1, 1]) {
+      orb(
+        jewels,
+        shadowGold,
+        s * 0.127,
+        1.705,
+        -0.029,
+        0.017,
+        0.023,
+        0.012,
+        12,
+      );
+      orb(jewels, honey, s * 0.137, 1.695, -0.039, 0.013, 0.014, 0.008, 12);
+      ring(
+        jewels,
+        honey,
+        s * 0.146,
+        1.665,
+        -0.038,
+        0.026,
+        0.0048,
+        0,
+        -s * 0.82,
+      );
+      ring(
+        jewels,
+        shadowGold,
+        s * 0.146,
+        1.665,
+        -0.038,
+        0.019,
+        0.0023,
+        0,
+        -s * 0.82,
+      );
+      orb(jewels, honey, s * 0.146, 1.637, -0.038, 0.009, 0.011, 0.01, 11);
+      orb(jewels, 0xffefd1, s * 0.146, 1.623, -0.038, 0.006, 0.008, 0.006, 10);
+    }
+    const band = (a, y = 0, r = 0) => [
+      (0.158 + r) * sin(a),
+      1.855 + 0.012 * sin(a) ** 2 + y,
+      -(0.177 + r) * cos(a) + 0.015,
+    ];
+    for (let j = -4; j <= 4; j++) {
+      let points = Array.from({ length: 33 }, (_, i) =>
+        band((i * tau) / 32, j * 0.005, j === 0 ? 0.003 : 0),
+      );
+      sweep(
+        jewels,
+        abs(j) === 4 || j === 0 ? honey : shadowGold,
+        points,
+        0.004,
+        1,
+        84,
+      );
+    }
+    for (let i = -24; i <= 24; i++) {
+      let a = i * 0.121;
+      for (let s of [-1, 1])
+        orb(
+          jewels,
+          honey,
+          ...band(a, s * 0.012, 0.004),
+          0.004,
+          0.004,
+          0.004,
+          6,
+        );
+      if (abs(i) < 14 && i % 2 === 0)
+        orb(jewels, stone, ...band(a, 0, 0.007), 0.007, 0.008, 0.007, 8);
+    }
+    for (let s of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        let a = 0.08 + i * 0.238,
+          y = 0.058 - 0.007 * i;
+        sweep(
+          jewels,
+          honey,
+          [
+            band(a * s, 0.012, 0.009),
+            band((a + 0.17) * s, 0.026, 0.01),
+            band((a + 0.37) * s, y, 0.004),
+            band((a + 0.32) * s, 0.024, 0.004),
+            band((a + 0.19) * s, 0.014, 0.008),
+          ],
+          0.005,
+          0.42,
+        );
+      }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12;
+      let petal = orb(
+        jewels,
+        i % 2 ? honey : 0xd58c2a,
+        0.035 * sin(a),
+        1.86 + 0.044 * cos(a),
+        -0.17,
+        0.009,
+        0.019,
+        0.008,
+        10,
+      );
+      petal.rotation.z = -a;
+    }
+    ring(jewels, honey, 0, 1.86, -0.18, 0.029, 0.004).scale.y = 1.29;
+    orb(jewels, shadowGold, 0, 1.86, -0.176, 0.029, 0.038, 0.012, 22);
+    orb(jewels, stone, 0, 1.86, -0.184, 0.022, 0.03, 0.01, 16);
+    orb(jewels, honey, 0, 1.8, -0.17, 0.008, 0.01, 0.007, 11);
+    bake(jewels);
+    jewels.children[0].material = new T.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.7,
+      roughness: 0.34,
+      envMap: reflect,
+      envMapIntensity: 1.9,
+      side: T.DoubleSide,
+    });
+  }
+  // Cross-wrapped silk and chased edges at the waist, softening the rigid hip plates.
+  {
+    const folds = group(torso);
+    function panel(cols, rows, fn, shade) {
+      const g = new T.PlaneGeometry(1, 1, cols, rows),
+        a = g.attributes.position;
+      for (let i = 0; i < a.count; i++)
+        a.setXYZ(
+          i,
+          ...fn((i % (cols + 1)) / cols, Math.floor(i / (cols + 1)) / rows),
+        );
+      g.computeVertexNormals();
+      put(folds, g, shade);
+    }
+    const sash = (u, v) => {
+      const a = tau * u,
+        r =
+          0.251 +
+          0.032 * v +
+          0.011 * sin(v * 23 + 2 * a) +
+          0.008 * sin(a * 6 + v * 3);
+      return [
+        r * sin(a),
+        1.028 - v * 0.139 + 0.042 * sin(a + 0.32) - 0.035 * cos(a),
+        -0.942 * r * cos(a),
+      ];
+    };
+    const drape = (u, v) => {
+      const a = (u - 0.5) * 0.72 + 0.59 - 0.48 * v + 0.06 * sin(7 * v),
+        r =
+          0.281 +
+          v * 0.141 +
+          0.018 * sin(30 * u + v * 4) +
+          0.01 * sin(v * 21 + u);
+      return [
+        r * sin(a),
+        0.924 - 0.463 * v + 0.06 * u + 0.02 * cos(u * 7) * v,
+        -0.95 * r * cos(a),
+      ];
+    };
+    for (const fn of [sash, drape]) {
+      panel(88, 40, fn, fn === sash ? 0x9b1712 : 0xbb2b14);
+      for (let v of [0.836, 0.902, 0.965])
+        panel(
+          88,
+          2,
+          (a, b) => {
+            const [x, y, z] = fn(
+              a,
+              v + (b - 0.5) * (v === 0.902 ? 0.045 : 0.012),
+            );
+            return [x * 1.012, y, z * 1.012];
+          },
+          0xfab454,
+        );
+    }
+    bake(folds);
+    folds.children[0].material = new T.MeshStandardMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      roughness: 0.69,
+      normalMap: grain,
+      normalScale: new T.Vector2(0.25, 0.25),
+    });
+    const metal = worked.clone();
+    metal.envMap = reflect;
+    metal.envMapIntensity = 1.58;
+    metal.roughness = 0.67;
+    metal.metalness = 0.52;
+    metal.onBeforeCompile = worked.onBeforeCompile;
+    for (let item of [torso, cuirass])
+      item.traverse((o) => {
+        if (o.material !== worked) return;
+        o.material = metal;
+        const geo = o.geometry,
+          at = geo.attributes.position;
+        for (let i = 0; i < at.count; i++) {
+          const y = at.getY(i) * o.scale.y + o.position.y;
+          const s = 0.93 + 0.07 * ease((y - 1.02) / 0.4);
+          at.setX(i, at.getX(i) * s);
+        }
+        at.needsUpdate = true;
+      });
+  }
+  function anchorShot(weight) {
+    const r = ease((weight - 0.28) / 0.59);
+    if (r === 0) return;
+    for (const side of ["R", "L"]) {
+      const right = side === "R",
+        upper = part("Upper" + side),
+        lower = part("Fore" + side),
+        hand = part("Hand" + side);
+      hand.position.lerp(
+        right ? V(0.08, 1.586, -0.201) : V(-0.442, 1.56, -0.654),
+        r,
+      );
+      lower.position.lerp(
+        right ? V(0.462, 1.553, 0.032) : V(-0.424, 1.508, -0.313),
+        r,
+      );
+      for (const [bone, end, len] of [
+        [upper, lower, 0.35],
+        [lower, hand, 0.34],
+      ]) {
+        const d = end.position.clone().sub(bone.position);
+        bone.scale.y = d.length() / len;
+        bone.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+      }
+    }
+  }
+
   render.shadowMap.enabled = true;
   render.shadowMap.type = T.PCFSoftShadowMap;
   light.castShadow = true;
@@ -1215,6 +1615,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     heave.time = liftTime;
     heave.setEffectiveWeight(liftTime);
     channel.update(0);
+    anchorShot(draw);
     bow.visible = quiver.visible = liftTime < 0.18;
     raised.visible = liftTime >= 0.18;
     bow.rotation.z = 0.27 * (1 - draw);
@@ -2627,6 +3028,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       -0.19 * (1 - ease(p) + entry) +
       0.068 * sin(t * 0.66) +
       0.26 * sin(min(p, 8) * 2.1) * (1 - entry);
+    locksTime.value = t;
+    head.rotation.y = mix(head.rotation.y, 0.53, aiming.getEffectiveWeight());
+    head.rotation.x = 0.025 * sin(1.5 * t) - 0.045 + 0.23 * lift;
+    head.rotation.z =
+      0.028 * sin(t * 0.7) - 0.055 * aiming.getEffectiveWeight();
+
     for (let i = 0; i < 190; i++) {
       let q = (t * (0.08 + 0.025 * sin(i)) + i * 0.618) % 1;
       embers[i * 3] = 3 * sin(i * 771) + 0.44 * cos(6 * q + i) - q;
