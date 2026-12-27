@@ -1,0 +1,14 @@
+#veil{background:linear-gradient(180deg,#10090586,transparent 19%,transparent 59%,#0c0604cc)}
+body:not(.free):not(.hidden).cover main{bottom:auto;top:44%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%}
+.cover main h1{font-size:clamp(45px,7.7vw,119px);letter-spacing:.09em;line-height:1.25;margin:.1em 0;color:#fff3d0;background:none;text-shadow:0 2px 35px #200900,0 1px 5px #170a02ab}
+.cover small{letter-spacing:.42em}.cover main em{letter-spacing:.04em}
+.cover main aside{font-size:9px;opacity:.9}
+dialog a{color:#e3b97d}
+body:not(.cover) main{bottom:11%;left:50%;transform:translateX(-50%);text-align:center;width:min(89%,790px)}
+main p{font-size:clamp(18px,1.7vw,29px);text-wrap:balance;margin-top:7px}
+#act{margin:10px auto 0}
+@media(max-aspect-ratio:1){.cover main h1{font-size:11vw;letter-spacing:.025em}.cover small{letter-spacing:.28em}body:not(.cover) main{bottom:13%}main p{font-size:clamp(16px,2.24dvh,22px)}}
+@media(max-height:520px){main p{font-size:15px}.cover main aside{display:none}body:not(.cover) main{bottom:14%;width:79%}}
+main small{justify-content:center}
+main small:after{content:'';width:45px;height:1px;background:currentColor}
+@media(max-width:520px){main small:before,main small:after{width:22px}}
