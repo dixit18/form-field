@@ -29,10 +29,10 @@ flavors.forEach(b=>b.addEventListener('click',()=>{flavor=+b.dataset.flavour;fla
 window.addEventListener('scroll',scrollState,{passive:true});window.addEventListener('resize',scrollState);window.addEventListener('pointermove',e=>{mouseX=(e.clientX/innerWidth-.5)*2;mouseY=(e.clientY/innerHeight-.5)*2},{passive:true});scrollState();
 function startFallback(){
  const el=document.querySelector('#fallback');el.classList.add('visible');stage.classList.add('film');
- const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('aria-hidden','true');v.src=small?'./fallback-phone.mp4':'./fallback-wide.mp4';el.appendChild(v);
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('aria-hidden','true');el.appendChild(v);let blobUrl;let loadNumber=0;async function loadFilm(){const n=++loadNumber;try{let response=await fetch(small?'./fallback-phone.mp4':'./fallback-wide.mp4');if(!response.ok)throw Error('Film unavailable');let blob=await response.blob();if(n!==loadNumber)return;if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(blob);v.src=blobUrl;v.load()}catch(e){loader.classList.add('hide')}}loadFilm();
  function update(){activate(Math.round(target));if(v.readyState>=1){let ix=Math.round(target/3*61)+(target>2.98?flavor:0);let tm=Math.min(v.duration-.01,ix/20+.009);if(Math.abs(v.currentTime-tm)>.015)v.currentTime=tm}}
  v.addEventListener('loadedmetadata',update);v.addEventListener('loadeddata',()=>{el.classList.add('video-ready');loader.classList.add('hide');update()});v.addEventListener('error',()=>{v.remove();loader.classList.add('hide')});
- window.addEventListener('scroll',update,{passive:true});flavors.forEach(f=>f.addEventListener('click',update));window.addEventListener('resize',()=>{let phone=innerWidth<701;if(phone!==small){small=phone;v.src=small?'./fallback-phone.mp4':'./fallback-wide.mp4';v.load()}update()});
+ window.addEventListener('scroll',update,{passive:true});flavors.forEach(f=>f.addEventListener('click',update));window.addEventListener('resize',()=>{let phone=innerWidth<701;if(phone!==small){small=phone;loadFilm()}update()});
  setTimeout(()=>loader.classList.add('hide'),1800);activate(0);update();
 }
 let renderer;
