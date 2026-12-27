@@ -12,7 +12,7 @@ Pinch or tap Free Camera to pause the journey. Drag to change elevation and azim
 
 ## Assets
 
-The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The head uses a modified base mesh. The armour, hair, chariot and armies are built in the scene.
+The scene uses Three.js and loads its assets locally. The preview image is a capture of the experience. The rigged horses use three animation clips selected from the original asset. The head uses a modified base mesh. The archer model includes articulated Ready, TakeAim and Heave clips. The chariot has independent wheel nodes driven by distance travelled. Terrain sampling controls the carriage pitch, roll and horse heights. The ranks, windblown cloth, dust and debris are generated at runtime.
 
 The following assets are released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
@@ -22,16 +22,18 @@ The following assets are released under [CC0](https://creativecommons.org/public
 - [White Horse by Quaternius](https://poly.pizza/m/bEdE4rmZy9) with Idle, Walk and Gallop animations, optimized for web delivery.
 - [Bow by CreativeTrio](https://poly.pizza/m/H6vbuPvWtg).
 - [Quiver by CreativeTrio](https://poly.pizza/m/3PTJlHnOfU).
+- [Dry Ground 01 from Poly Haven](https://polyhaven.com/a/dry_ground_01), converted for the clay and crack layers.
 - [Gravelly Sand from Poly Haven](https://polyhaven.com/a/gravelly_sand), diffuse and OpenGL normal maps converted to WebP.
 
-The Cinzel font and Three.js licenses are included.
+The Cinzel font, meshoptimizer and Three.js licenses are included.
 
 ## Development
 
 Serve the folder over HTTP in a browser with WebGL 2. To rebuild in an isolated working copy, run
 
 ```sh
-npm install --no-save --no-package-lock three@0.170.0 esbuild@0.28.2
+npm install --no-save --no-package-lock three@0.170.0 esbuild@0.28.2 @gltf-transform/core@4.5.1 @gltf-transform/functions@4.5.1 @gltf-transform/extensions@4.5.1 meshoptimizer@1.3.0
+node build-models.mjs
 npx esbuild source.js --bundle --minify --outfile=world.js
 python -m http.server 8080
 ```
