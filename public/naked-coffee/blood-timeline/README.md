@@ -4,7 +4,7 @@ Independent scroll-driven product concept. The Blood 0.0.25 module centralizes d
 Build with Blood 0.0.25, Clang 16+ and wasm-ld:
 ```sh
 blood check
-blood build coffee.timeline --release --target wasm32-unknown-unknown --emit cdylib -o ../timeline.wasm
+blood build coffee.timeline --release --target wasm32-unknown-unknown --emit cdylib -o ../timeline-v3.wasm
 ```
 
 The freestanding binary has no host imports. Its public exports are coffee_curve, coffee_channel, and coffee_chapter. The channel ABI is documented in timeline.blood. No security-critical components use Blood.
