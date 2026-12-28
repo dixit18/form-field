@@ -2008,7 +2008,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     target = Math.max(0, Math.min(8, v));
   }
   function jump(v) {
-    const continueAfter = free ? autoBefore : playing;
+    const continueAfter = playing;
     cockpit(false);
     play(continueAfter);
     focusYaw = focusTilt = 0;
@@ -2061,7 +2061,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
         : "<h1>Abhimanyu</h1><em>Inside the Chakravyuha</em>") +
       (action ? "<button id=act>" + action + "<b>→</b></button>" : "") +
       (!n
-        ? "<aside>Hold to pause &nbsp; · &nbsp; Pinch to zoom</aside>"
+        ? "<aside>Hold to pause &nbsp; · &nbsp; Drag to look around</aside>"
         : n === 6
           ? "<aside>Drag to explore the ranks</aside>"
           : "");
@@ -2090,7 +2090,12 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       );
   }
   $("#loop").setAttribute("aria-pressed", "true");
-  $("#menu").onclick = () => dialog.showModal();
+  $("#menu").onclick = () => {
+    if (free) releaseView();
+    $("#focusHero").hidden = !hero.visible;
+    $("#focusCart").textContent = p > 6.735 && p < 8.5 ? "Wheel" : "Chariot";
+    dialog.showModal();
+  };
   $("#close").onclick = () => dialog.close();
   $("#home").onclick = () => jump(0);
   $("#clean").onclick = () => {
@@ -2104,8 +2109,25 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       e.preventDefault();
       toggle();
     }
+    if (["+", "=", "-"].includes(e.key)) cockpit(true);
+    if (
+      free &&
+      [
+        "+",
+        "=",
+        "-",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowRight",
+        "ArrowLeft",
+      ].includes(e.key)
+    )
+      returnAt = performance.now() + 1600;
     if (free) {
-      if (e.key === "Escape") $("#explore").click();
+      if (e.key === "Escape") {
+        releaseView();
+        return;
+      }
       if (e.key === "+" || e.key === "=") setLens(desiredDistance * 0.78);
       if (e.key === "-") setLens(desiredDistance * 1.28);
       if (e.key === "ArrowLeft") angleX -= 0.15;
@@ -2125,7 +2147,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     if (["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key)) step(-1);
   });
   let free = false,
-    autoBefore = false,
+    returnAt = 0,
     orbit = 0,
     baseAim = V(),
     aim = V(),
@@ -2143,23 +2165,27 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     if (on === free) return;
     portrait = false;
     if (on) {
-      autoBefore = playing;
-      takeOver();
       target = p;
       free = true;
+      returnAt = 0;
       aim.copy(lastFocus);
       desire.copy(aim);
       let rel = cam.position.clone().sub(aim);
       desiredDistance = distance = max(0.55, rel.length());
       az = angleX = Math.atan2(rel.x, rel.z);
       el = angleY = Math.asin(bound(rel.y / distance, -1, 1));
-      $("#focusHero").hidden = p >= 7.57 && p < 8.5;
-      $("#focusCart").innerText = p > 6.735 && p < 8.5 ? "Wheel" : "Chariot";
-      $("#lens").value = Math.log(distance);
-    } else free = false;
+    } else {
+      free = false;
+      returnAt = 0;
+    }
     document.body.classList.toggle("free", free);
-    $("#explore").setAttribute("aria-pressed", on);
-    $("#explore").innerText = on ? "← Back to story" : "Free camera";
+  }
+  function releaseView() {
+    cockpit(false);
+    waitForReader(reduced ? 0 : 680);
+  }
+  function setReturn(ms = 1100) {
+    returnAt = performance.now() + ms;
   }
   function setLens(value) {
     if (
@@ -2175,7 +2201,6 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       portrait ? max(narrow ? 0.91 : 0.98, 0.382 / cam.aspect) : 0.56,
       290,
     );
-    $("#lens").value = Math.log(desiredDistance);
   }
   function frameSubject(mode) {
     portrait = mode === 0;
@@ -2202,33 +2227,23 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     const goal = wide ? 0 : close ? pi - 0.46 : 1.18;
     angleX = az + Math.atan2(sin(goal - az), cos(goal - az));
   }
-  $("#explore").onclick = () => {
-    if (free) {
-      cockpit(false);
-      if (autoBefore) {
-        play(true);
-        waitForReader(700);
-      }
-    } else cockpit(true);
-  };
-  $("#focusHero").onclick = () => frameSubject(0);
-  $("#focusCart").onclick = () => frameSubject(1);
-  $("#focusField").onclick = () => frameSubject(2);
-  $("#near").onclick = () => setLens(desiredDistance * 0.69);
-  $("#far").onclick = () => setLens(desiredDistance * 1.45);
-  $("#lens").oninput = (e) => setLens(Math.exp(+e.target.value));
+  function inspectSubject(which) {
+    dialog.close();
+    cockpit(true);
+    frameSubject(which);
+    setReturn(3200);
+  }
+  for (const [i, id] of ["focusHero", "focusCart", "focusField"].entries())
+    $("#" + id).onclick = () => inspectSubject(i);
   let cv = render.domElement,
     fingers = new Map(),
     multi = false;
-  function takeOver() {
-    if (playing) {
-      target = min(p, 8);
-      play(false);
-    }
-  }
+  let lastTap = null;
   function leaveScene() {
     away = true;
+    if (free) releaseView();
     drag = null;
+    lastTap = null;
     fingers.clear();
     last = performance.now();
   }
@@ -2251,6 +2266,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       e.preventDefault();
       if (free || e.ctrlKey) {
         cockpit(true);
+        setReturn();
         setLens(
           desiredDistance *
             Math.exp(
@@ -2297,6 +2313,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
   }
   cv.onpointerdown = (e) => {
     multi = fingers.size > 0;
+    if (multi) lastTap = null;
     cv.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     begin();
@@ -2306,7 +2323,6 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.size >= 2) {
       let [a, b] = fingers.values();
-      takeOver();
       setLens(
         (drag.zoom * drag.dist) / max(8, Math.hypot(a.x - b.x, a.y - b.y)),
       );
@@ -2324,8 +2340,16 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     }
     let dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
-    if (!drag.mode && Math.hypot(dx, dy) > 5)
-      drag.mode = abs(dy) > abs(dx) ? "travel" : "orbit";
+    if (!drag.mode) {
+      if (Math.hypot(dx, dy) <= 6) return;
+      drag.mode =
+        !free && !e.shiftKey && abs(dy) > abs(dx) ? "travel" : "orbit";
+      if (drag.mode === "orbit") {
+        cockpit(true);
+        drag.yaw = angleX;
+        drag.tilt = angleY;
+      }
+    }
     if (free && e.shiftKey) {
       portrait = false;
       let dx0 = (e.movementX * distance) / innerHeight;
@@ -2342,17 +2366,33 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     if (drag.mode === "travel") {
       seek(drag.start - dy / max(210, innerHeight * 0.46));
     }
-    if (drag.mode === "orbit") {
-      focusYaw = drag.yaw - (dx * 5) / innerWidth;
-      focusTilt = max(-0.26, min(0.65, drag.tilt + dy / innerHeight));
-    }
   };
-  cv.onpointercancel = cv.onpointerup = (e) => {
-    if (!free && drag && fingers.size === 1)
-      waitForReader(drag.mode ? 1600 : 650);
-    fingers.delete(e.pointerId);
-    begin();
-  };
+  cv.onlostpointercapture =
+    cv.onpointercancel =
+    cv.onpointerup =
+      (e) => {
+        if (!fingers.has(e.pointerId)) return;
+        if (drag && fingers.size === 1) {
+          const now = performance.now();
+          const tap = e.type === "pointerup" && !multi && !drag.mode;
+          if (
+            tap &&
+            lastTap &&
+            now - lastTap.time < 350 &&
+            Math.hypot(lastTap.x - e.clientX, lastTap.y - e.clientY) < 35 &&
+            hero.visible
+          ) {
+            inspectSubject(0);
+            lastTap = null;
+          } else {
+            lastTap = tap ? { x: e.clientX, y: e.clientY, time: now } : null;
+            if (free) setReturn();
+            else waitForReader(drag.mode ? 1450 : 520);
+          }
+        }
+        fingers.delete(e.pointerId);
+        begin();
+      };
   let audio,
     active = false,
     wind,
@@ -2481,6 +2521,7 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     let dt = min(0.22, max(0.0001, (now - last) / 1000));
     last = now;
     if (!dialog.open) {
+      if (free && !fingers.size && returnAt && now >= returnAt) releaseView();
       if (!reduced && !fingers.size && !free) t += dt;
       if (
         playing &&
@@ -2625,7 +2666,13 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
     lastZ = z;
     lastFocus.copy(focus);
     let smooth = 1 - Math.exp(-min(0.12, elapsed * 0.001) * 12);
-    orbit = mix(orbit, free ? 1 : 0, smooth);
+    orbit = reduced
+      ? Number(free)
+      : mix(
+          orbit,
+          free ? 1 : 0,
+          free ? smooth : 1 - Math.exp(-min(0.09, elapsed * 0.001) * 8),
+        );
     if (orbit < 0.001 && !free) orbit = 0;
     if (orbit > 0.999 && free) orbit = 1;
     if (orbit) {
@@ -2644,15 +2691,18 @@ float fb(vec2 p){return noise(p)*.52+noise(p*2.12)*.25+noise(p*4.4)*.135+noise(p
       az = mix(az, angleX, smooth);
       el = mix(el, angleY, smooth);
       distance = mix(distance, desiredDistance, smooth);
-      let inspectPos = V(sin(az) * cos(el), sin(el), cos(az) * cos(el))
-        .multiplyScalar(distance)
-        .add(aim);
-      inspectPos.y = max(
-        elevation(inspectPos.x, inspectPos.z) + 0.24,
-        inspectPos.y,
-      );
-      cam.position.lerp(inspectPos, orbit);
+      // Move along the shortest arc so the camera cannot pass through its target.
+      const base = cam.position.clone().sub(focus),
+        radius = max(0.01, base.length());
+      const startAz = Math.atan2(base.x, base.z);
+      const theta =
+        startAz + Math.atan2(sin(az - startAz), cos(az - startAz)) * orbit;
+      const phi = mix(Math.asin(bound(base.y / radius, -1, 1)), el, orbit);
       focus.lerp(aim, orbit);
+      cam.position
+        .set(sin(theta) * cos(phi), sin(phi), cos(theta) * cos(phi))
+        .multiplyScalar(mix(radius, distance, orbit))
+        .add(focus);
       cam.fov = mix(cam.fov, narrow ? 55 : 44, orbit);
     }
     cam.position.y = max(

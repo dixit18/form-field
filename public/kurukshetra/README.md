@@ -6,9 +6,8 @@ An interactive retelling of the thirteenth day at Kurukshetra by Dixit Parmar. D
 
 Choose Play the Journey for one continuous pass, or Infinite Zoom to keep returning through the wheel. Pause and resume in the bottom bar. Swipe up or scroll down to travel. Reverse the gesture to go back. Drag sideways to orbit. Use Ride Along in passages II–V to see the ranks from the chariot. The contents menu, progress markers and keyboard arrows are optional shortcuts.
 
-## Free camera
-
-Pinch or tap Free Camera to pause the journey. Drag to change elevation and azimuth. Pinch, scroll or use the slider to move closer. Use two fingers to pan or hold Shift and drag with a mouse. Choose Archer, Chariot or Formation to refocus. Back to Story restores your reading position and previous playback state.
+## Exploring the scene
+Hold to pause. Drag sideways to orbit or pinch to zoom, then release to return automatically. Swipe vertically to travel through the story. Double-tap to focus on the archer, or use the contents menu for the chariot and formation. Use + or − to zoom and Escape to return immediately. A previously paused story stays paused.
 
 ## Rendering
 
