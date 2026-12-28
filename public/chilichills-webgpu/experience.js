@@ -1,14 +1,46 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,t)=>a+(b-a)*t, smooth=x=>{x=clamp(x);return x*x*(3-2*x)}, seg=(p,a,b)=>smooth((p-a)/(b-a));
-let stage=$('.stage'),journey=$('.journey'),canvas=$('#render'),panels=$$('.copy'),mode=$('#mode'),video=$('#preview'),pos=0,target=0,chapter=0,mobile=false,renderFn=()=>{},rendererName='loading';
+let stage=$('.stage'),journey=$('.journey'),canvas=$('#render'),panels=$$('.copy'),video=$('#preview'),pos=0,target=0,chapter=0,mobile=false,renderFn=()=>{},rendererName='loading';
 const params=new URLSearchParams(location.search),capture=params.has('capture'),forceGL=params.has('webgl'),forcePreview=params.has('preview'),clean=params.has('clean'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(clean)document.body.classList.add('clean');
-const statuses=['WHOLE CHILLIES','CRUSH & BLEND','POUR & FILL','SEAL & FINISH','READY TO SERVE'];
-function scrollState(){target=clamp(-journey.getBoundingClientRect().top/(journey.offsetHeight-stage.offsetHeight))*4}
-function updateCopy(p){const i=p<.83?0:p<1.92?1:p<3.03?2:p<3.81?3:4;if(i===chapter)return;chapter=i;panels.forEach((el,j)=>{el.classList.toggle('active',i===j);el.inert=i!==j});$('#status').textContent=statuses[i]}
+// Motion's spring follows the pinned scroll journey; the render loop only draws its current value.
+const M=globalThis.Motion, motionAvailable=!!(M?.scroll&&M?.springValue&&M?.motionValue&&M?.animate);
+let motionTracking=false, chapterAnimations=[];
+function scrollState(){target=clamp(-journey.getBoundingClientRect().top/Math.max(1,journey.offsetHeight-stage.offsetHeight))*4;}
+function updateCopy(p){
+ const i=p<.83?0:p<1.92?1:p<3.03?2:p<3.81?3:4;
+ if(i===chapter)return;
+ chapter=i;
+ chapterAnimations.forEach(a=>a.stop());chapterAnimations=[];
+ panels.forEach((el,j)=>{el.classList.toggle('active',i===j);el.inert=i!==j;for(const item of el.children){item.style.opacity='';item.style.transform='';}});
+ if(motionAvailable&&!reduced&&!clean){
+  const children=[...panels[i].children];
+  chapterAnimations.push(M.animate(children,{opacity:[0,1],y:[15,0]},{duration:.32,delay:M.stagger(.035),ease:[.21,.65,.36,1]}));
+ }
+}
+function startMotion(){
+ scrollState();pos=target;
+ if(capture)return;
+ if(motionAvailable){
+  const source=M.motionValue(pos);
+  if(!reduced){
+   const eased=M.springValue(source,{stiffness:175,damping:29,mass:.8,restDelta:.001,restSpeed:.001});
+   eased.on('change',value=>{pos=clamp(value,0,4)});
+  }else{source.on('change',value=>{pos=clamp(value,0,4)})}
+  try{
+   M.scroll(progress=>{target=clamp(progress)*4;source.set(target)},{target:journey,offset:['start start','end end']});
+   motionTracking=true;
+  }catch(err){console.warn('Motion scroll fallback',err)}
+ }
+ if(!motionTracking)window.addEventListener('scroll',scrollState,{passive:true});
+ if(motionAvailable&&!reduced){
+  const hint=$('.scrollhint b');
+  if(hint)M.animate(hint,{y:[0,4,0]},{duration:1.6,repeat:Infinity,ease:'easeInOut'});
+ }
+}
 // Each frame is an actual capture of the live 3D scene, decoded once and blended in a canvas.
 const replay=$('#replay'),rctx=replay.getContext('2d',{alpha:true});
 async function fallback(err){
- console.warn('3D unavailable:',err);rendererName='recorded-3d';mode.textContent='3D REPLAY';document.body.classList.add('fallback-only');
+ console.warn('3D unavailable:',err);rendererName='recorded-3d';document.body.classList.add('fallback-only');
  try{
   const m=await fetch('cinematic-frames.json').then(r=>{if(!r.ok)throw Error('replay unavailable');return r.json()});
   const sheets=[],jobs=[];let active=0,lastA=-1,lastB=-1,lastF=-1;
@@ -23,18 +55,18 @@ async function fallback(err){
   renderFn=(t,p)=>paint(!capture&&!reduced&&p<.004?.038*(.5-.5*Math.cos(t*1.7)):p);window.addEventListener('resize',()=>{fit();paint(pos)},{passive:true});
   if(capture)await Promise.all(m.files.map((_,i)=>load(i)));
   else{let next=0;async function worker(){while(next<m.files.length){const i=next++;try{if(innerWidth<741&&i>3){await fetch(m.files[i]);}else await load(i)}catch(e){console.warn(e)}}}void worker();void worker();void worker()}
- }catch(e){rendererName='unavailable';mode.textContent='3D UNAVAILABLE';$('#loading span').textContent='3D rendering unavailable';console.warn(e)}
+ }catch(e){rendererName='unavailable';$('#loading span').textContent='3D rendering unavailable';console.warn(e)}
  window.__CHILI_RECIPE.ready=true;
 }
 let last=performance.now(),start=last,busy=false;
-function tick(t){if(capture)return;requestAnimationFrame(tick);let dt=Math.min(.06,(t-last)/1000);last=t;pos=reduced?target:mix(pos,target,1-Math.exp(-dt*8));if(!busy&&journey.getBoundingClientRect().bottom>0&&window.__CHILI_RECIPE.ready){busy=true;updateCopy(pos);$('#bar').style.width=(pos*25)+'%';Promise.resolve(renderFn((t-start)/1000,pos)).catch(console.warn).finally(()=>busy=false)}}
-window.addEventListener('scroll',scrollState,{passive:true});scrollState();
-window.__CHILI_RECIPE={get renderer(){return rendererName},get phase(){return pos},frame(p,t){pos=clamp(p,0,4);updateCopy(pos);$('#bar').style.width=(pos*25)+'%';return renderFn(t,pos)}};requestAnimationFrame(tick);
+function tick(t){if(capture)return;requestAnimationFrame(tick);let dt=Math.min(.06,(t-last)/1000);last=t;if(!motionTracking)pos=reduced?target:mix(pos,target,1-Math.exp(-dt*8));if(!busy&&journey.getBoundingClientRect().bottom>0&&window.__CHILI_RECIPE.ready){busy=true;updateCopy(pos);Promise.resolve(renderFn((t-start)/1000,pos)).catch(console.warn).finally(()=>busy=false)}}
+startMotion();
+window.__CHILI_RECIPE={get renderer(){return rendererName},get phase(){return pos},get motion(){return motionTracking},frame(p,t){pos=clamp(p,0,4);updateCopy(pos);return renderFn(t,pos)}};requestAnimationFrame(tick);
 async function moduleLoad(){const r=await fetch('three.webgpu.min.js.gz');if(!r.ok)throw Error('3D library failed to load');let bytes=await r.arrayBuffer();if(new Uint8Array(bytes)[0]===31&&new Uint8Array(bytes)[1]===139){bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));try{return await import(url)}finally{URL.revokeObjectURL(url)}}
 (async()=>{try{if(forcePreview){await fallback("preview requested");return;}if(!forceGL){let supported=false;try{supported=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){}if(!supported&&!document.createElement("canvas").getContext("webgl2")){await fallback("GPU not supported");return}}
 const T=await moduleLoad();
 await Promise.all([document.fonts.load('900 140px Barlow'),document.fonts.load('bold 30px DM')]);
-const renderer=new T.WebGPURenderer({canvas,antialias:true,alpha:true,forceWebGL:forceGL,powerPreference:'high-performance'});await renderer.init();rendererName=renderer.backend.isWebGPUBackend?'webgpu':'webgl2';mode.textContent=rendererName==='webgpu'?'WEBGPU · LIVE 3D':'WEBGL2 · LIVE 3D';renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.19;
+const renderer=new T.WebGPURenderer({canvas,antialias:true,alpha:true,forceWebGL:forceGL,powerPreference:'high-performance'});await renderer.init();rendererName=renderer.backend.isWebGPUBackend?'webgpu':'webgl2';renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.19;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,40);camera.position.set(0,0,8.7);camera.lookAt(0,0,0);
 function canvasTex(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d');draw(ctx,w,h);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;return tex}
 const studio=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#22120f';c.fillRect(0,0,w,h);function box(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(.35,col);g.addColorStop(1,'#12080600');c.fillStyle=g;c.fillRect(0,0,w,h)}box(144,88,92,'#fff4e0');box(377,106,75,'#fcb08c');box(260,14,67,'#fef7ed');c.fillStyle='#ffedcc';c.fillRect(107,42,30,109);c.fillStyle='#d1e6ff';c.fillRect(382,52,13,122);c.fillStyle='#3a0d08';c.fillRect(0,204,w,52)});studio.mapping=T.EquirectangularReflectionMapping;scene.environment=studio;scene.environmentIntensity=1.05;
@@ -182,7 +214,7 @@ let calls=0;renderFn=(t,p)=>{
  finishAccents.visible=final>.01;finishPeppers.forEach((q,i)=>{let a=i*Math.PI+.8+t*.15;q.position.set(Math.cos(a)*(1.37+.2*final),Math.sin(a+.6)*1.04,Math.sin(a)*.38-.25);q.scale.setScalar(final*(i?.73:.87));q.rotation.set(.5,1.2+a,a*.5-.9);});
  calls++;renderer.render(scene,camera);if(renderer.backend.isWebGPUBackend)return renderer.backend.device.queue.onSubmittedWorkDone();
 };
-if(computeEnabled)mode.textContent='WEBGPU · GPU DROPLETS';
+
 window.__CHILI_RECIPE.compute=computeEnabled;window.__CHILI_RECIPE.renderCount=()=>calls;await renderFn(0,pos);$('#loading').classList.remove('on');window.__CHILI_RECIPE.ready=true;
 }catch(err){await fallback(err);}
 })();
