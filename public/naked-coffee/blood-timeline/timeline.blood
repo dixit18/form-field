@@ -1,0 +1,36 @@
+namespace coffee.timeline;
+
+/// Pure smooth interpolation, shared by every animation channel.
+@export("coffee_curve")
+pub fn curve(p: f64, start: f64, end: f64) -> f64 {
+    let x = (p - start) / (end - start)
+    let v = if x <= 0.0 { 0.0 } else if x >= 1.0 { 1.0 } else { x }
+    v * v * (3.0 - 2.0 * v)
+}
+
+/// Evaluate a major scene or sub-animation channel. The entrance and exit
+/// intervals are disjoint so mutually exclusive hero scenes cannot overlap.
+@export("coffee_channel")
+pub fn channel(p: f64, id: u32) -> f64 {
+    match id {
+        0 => curve(p, 0.61, 0.82),
+        1 => curve(p, 0.83, 1.07),
+        2 => curve(p, 1.69, 1.94),
+        3 => curve(p, 1.95, 2.13),
+        4 => curve(p, 2.80, 2.99),
+        5 => curve(p, 3.00, 3.19),
+        6 => curve(p, 3.65, 3.80),
+        7 => curve(p, 3.81, 4.00),
+        8 => 1.0 - channel(p, 0),
+        9 => channel(p, 1) * (1.0 - channel(p, 2)),
+        10 => channel(p, 3) * (1.0 - channel(p, 4)),
+        11 => channel(p, 5) * (1.0 - channel(p, 6)),
+        _ => 0.0,
+    }
+}
+
+/// UI copy follows the same scene boundaries as the 3D animation.
+@export("coffee_chapter")
+pub fn chapter(p: f64) -> u32 {
+    if p < 0.83 { 0 } else if p < 1.95 { 1 } else if p < 3.00 { 2 } else if p < 3.81 { 3 } else { 4 }
+}

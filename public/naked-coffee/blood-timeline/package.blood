@@ -1,0 +1,8 @@
+Package {
+    name: "coffee-timeline"
+    src: "."
+    entry: "coffee.timeline"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["coffee_*"] }
+}
