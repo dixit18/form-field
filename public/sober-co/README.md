@@ -41,3 +41,9 @@ node test-wasm.cjs
 ```
 
 Recommended production validation: compare product click-through and completed purchases for finder visitors against a standard product grid, test with mobile shoppers, verify imagery permissions, and integrate official inventory/checkout only with the brand's agreement.
+
+## Cinematic 3D revision
+
+The scroll-controlled hero is a continuous, locally rendered five-shot sequence: a suspended cold can and liquid sheet, a split citrus assembly, a close-up tab/lid reveal, a filling glass with a surface-following splash, and a serve on a 3D plinth. The camera, can, sliced fruit, liquid mesh and rounded ice are actual geometry; the reflective softbox environment is generated at runtime (PBR material lighting). Photographic-looking citrus face maps are generated still texture assets, extracted by `build_optical_materials.py` from an original orthographic atlas; they are not official ingredient photography. The ginger/lime, grapefruit and yuzu textures are differentiated. Citrus on tonic or soda is a suggested garnish, not a representation of their manufacturing recipe.
+
+Blood's WASM module remains the analytical particle kernel, including visitor impulses and carbonation; JavaScript orchestrates the geometry and camera via Three.js WebGL2. This is not a CFD simulation, exact industrial process or ray-traced production render. Direct serve controls add ice cubes, toggle a citrus garnish and pulse the fizz. Reduced-motion preference disables the timed intro and drag motion; accessible buttons and scroll remain available. The product links/finder are unchanged.

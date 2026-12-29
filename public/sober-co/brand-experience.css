@@ -123,3 +123,44 @@ footer p{max-width:60ch}
 #match{scroll-margin-top:85px}
 @media(min-width:721px){.finder{padding-top:65px}.finder-top{margin-bottom:28px}.finder h2{font-size:clamp(48px,5.9vw,91px)}.match-image{height:clamp(200px,20vw,310px)}.finder-controls{padding-top:20px}.moment-grid button{min-height:94px;padding:12px 14px}.moment-icon{margin-bottom:6px}.finder-controls fieldset{margin-bottom:20px}.finder-controls legend{margin-bottom:12px}}
 @media(max-width:720px){#match{scroll-margin-top:78px}.mobile-match{display:flex;width:100%;margin-top:12px;align-items:center;justify-content:space-between;gap:6px;border-radius:999px;background:var(--lime);color:var(--ink);padding:13px 16px;font-size:13px;font-weight:600}.mobile-match strong{margin-right:auto}}
+
+/* Cinematic 3D: high-contrast flavour studio, then a dark macro/pour stage. */
+.experience{height:425svh}
+.stage{background-color:var(--bg);background-image:radial-gradient(ellipse at 77% 37%,#fff6d435 0%,transparent 50%),linear-gradient(115deg,#ffffff0e,transparent 72%);transition:background-color .55s,color .35s}
+.stage .halo{width:82%;right:-12%;background:radial-gradient(ellipse at 47% 48%,#fff7cf38 0%,transparent 61%)}
+.stage.dark-studio{background-image:radial-gradient(ellipse at 74% 47%,color-mix(in srgb,var(--flavor-glow) 29%,#0b1410) 0%,#17201b 30%,#101714 66%);}
+.stage.dark-studio .halo{opacity:.12}
+.stage.dark-studio .wordmark{color:#dfefcb09}
+.stage.dark-studio .cta{background:var(--accent);color:#182016}
+.stage.dark-studio .flavour-switch{background:#283329d9;border-color:#ffffff30}
+.stage.dark-studio .flavour-switch button{color:#f7f5e8}
+.stage.dark-studio .flavour-switch button[aria-pressed=true]{background:#f4f1e3;color:#1e221c}
+.nav.scene-dark:not(.scrolled){color:#f6f7e8}
+.nav.scene-dark:not(.scrolled) .actual-brand img{filter:invert(1)}
+.nav.scene-dark:not(.scrolled) .shop-link{color:#f6f7e8;border-color:#f6f7e8}
+.visual{left:32%;top:3%;bottom:1%;cursor:grab}
+.visual:active{cursor:grabbing}
+.copy h1,.copy h2{font-size:clamp(59px,7.2vw,126px)}
+.serve-controls{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.serve-controls button{padding:11px 13px;border:1px solid currentColor;border-radius:999px;font-size:12px;font-weight:700;transition:background .22s,color .22s}
+.serve-controls button:hover,.serve-controls button[aria-pressed=true]{background:#26301f;color:#fffdf0}
+.serve-controls button:disabled{opacity:.5;cursor:default}
+.stage[data-chapter="2"] .wordmark,.stage[data-chapter="3"] .wordmark{visibility:hidden}
+@media(max-width:720px){.experience{height:440svh}.visual{left:0;top:37%;bottom:10%}.copy h1,.copy h2{font-size:clamp(42px,10.6vw,68px)}.serve-controls{margin:5px 0 12px;gap:5px}.serve-controls button{font-size:10px;padding:8px 10px}.stage[data-chapter="4"] .visual{top:43%;bottom:9%}}
+@media(max-height:650px) and (min-width:721px){.copy h1,.copy h2{font-size:clamp(47px,6.4vw,100px)}}
+.stage[data-chapter="0"].dark-studio{background-image:radial-gradient(ellipse at 77% 48%,color-mix(in srgb,var(--flavor-glow) 39%,#0b1410),#162019 37%,#101714 72%)}
+.stage[data-chapter="0"].dark-studio .copy .flavour-note{color:#e0e3cc}
+.stage[data-chapter="0"].dark-studio .wordmark{visibility:visible;color:#dcebbf0a}
+.stage[data-chapter="0"].dark-studio .halo{opacity:.28}
+@media(min-width:721px){.stage[data-chapter="2"] .visual{top:9%;bottom:3%}}
+@media(max-width:720px){.stage[data-chapter="0"] .hero-actions .cta{color:#152017}.stage[data-chapter="0"] .hero-actions .text-link{color:#f5f4e8}}
+@media(max-width:720px){.stage[data-chapter="1"] .visual{top:32%;bottom:10%}.stage[data-chapter="2"] .visual{top:26%;bottom:10%}.stage[data-chapter="3"] .visual{top:29%;bottom:10%}.stage[data-chapter="4"] .visual{top:39%;bottom:10%}}
+/* Keep a single live panel in the event tree. This also avoids focus/scroll
+   interference from hidden grid siblings during stage changes. */
+.stage{transition:background-color .45s}
+.copy:not(.active){display:none}
+.copy.active{display:block;visibility:visible;opacity:1;animation:copy-in .34s cubic-bezier(.2,.65,.2,1) both}
+.copy.active .serve-controls,.copy.active .serve-controls button{visibility:visible;pointer-events:auto;color:#20241e}
+.copy.active .serve-controls button:hover,.copy.active .serve-controls button[aria-pressed=true]{color:#fffdf0}
+@keyframes copy-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.copy.active{animation:none!important;transform:none!important}}
