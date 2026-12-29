@@ -1,4 +1,4 @@
-# Sober & Co — GOOD THINGS FIZZ
+# Sober & Co — GOOD DRINKS. YOUR WAY.
 
 An independent, unsolicited e-commerce concept, not an official brand site. Product packaging and rendering are illustrative. Product CTAs link to the official Sober & Co storefront; no payment or customer data is collected.
 
@@ -28,3 +28,16 @@ python build_materials.py
 Serve the static directory using any HTTP server. The experience is self-hosted and does not require external API keys. Three.js is MIT (version r170); Lenis, Blood source/toolchain licensing and fonts have included license files. The 3D geometry is written in the scene code using lathed aluminum can, citrus mesh and glass/ice models; no external product meshes or stock motion clips were used. The fallback is a locally rendered still for browsers incapable of loading WebGL2 or WASM. Reduced-motion preference disables ambient time-based motion and scroll easing.
 
 Blood is early pre-alpha; this is an experimental pitch, not a recommended production checkout stack.
+
+## Brand experience and validation
+
+The concept is based on the brand's [official story](https://soberandco.in/pages/our-story) and its product assortment. The five product names, sugar descriptions, and official purchase links in `finder-data.mjs` were checked against the official product pages on 29 December 2026. No price, availability, clinical, or nutrition recommendation is inferred. Recipes, occasion matching and product suggestions are independent examples, not official endorsement. Selecting zero sugar is a strict product filter; a conflicting taste preference is explained rather than misrepresented. The finder is local, deterministic, has no signup or analytics, and encodes user-selected preferences in an optional share URL.
+
+The locally optimized `assets/brand/*.webp` files reference official Sober & Co store imagery and brand marks, used here for an independent pitch concept. Their source is https://soberandco.in/ (official images on product pages and the story page). The illustrated 3D can label maps are authored separately (`python build_brand_labels.py`), not official packaging artwork. Product images may depict a different serving than the original recipe shown alongside; the recipe is a suggestion. No claims of measured conversion performance or brand approval are made.
+
+```sh
+node test-finder.mjs
+node test-wasm.cjs
+```
+
+Recommended production validation: compare product click-through and completed purchases for finder visitors against a standard product grid, test with mobile shoppers, verify imagery permissions, and integrate official inventory/checkout only with the brand's agreement.
