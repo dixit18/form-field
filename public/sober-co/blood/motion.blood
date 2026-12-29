@@ -1,0 +1,66 @@
+namespace soda.motion;
+
+// Original analytical particle trajectories: rising carbonation, citrus splash,
+// ballistic droplets from the lip of the tipped can. A bounded impulse field
+// displaces particles around the visitor's pointer, with decay in the host.
+fn sat(x: f32) -> f32 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
+fn ease(x: f32) -> f32 { let t = sat(x); t * t * (3.0 - 2.0 * t) }
+fn mix(a: f32, b: f32, x: f32) -> f32 { a + (b-a)*x }
+fn sin(a: f32) -> f32 { std.f32.sin(a) }
+fn cos(a: f32) -> f32 { std.f32.cos(a) }
+fn frac(a: f32) -> f32 { a - std.f32.floor(a) }
+
+@export("soda_particles")
+pub fn root(mut data: [f32], time: f32, phase: f32, hand_x: f32, hand_y: f32, impulse: f32, fill: f32) -> u32 {
+    let n = data.len / 4
+    for i in 0..n {
+        let k = i.to_f32()
+        let seed = frac(sin(k * 12.9898 + 9.17) * 4375.374)
+        let seed2 = frac(sin(k * 78.233 + 3.31) * 3421.58)
+        let turn = k * 2.39996323
+        let loop_t = frac(time * (0.22 + 0.32 * seed) + seed2)
+        let a = turn + time * (0.32 + seed * 0.45)
+        let r = 0.71 + seed * 1.12
+        let x = cos(a) * r
+        let y = -1.54 + loop_t * 3.16
+        let z = sin(a) * r
+        let radius = (0.009 + seed2 * 0.021) * ease(loop_t*10.0) * ease((1.0-loop_t)*10.0)
+        // Ingredient motion: a fan of droplets emerging from the split citrus.
+        let u = frac(time * (0.45 + seed * 0.36) + seed2)
+        let sx = cos(turn) * (0.48 + u * 1.54)
+        let sy = 0.2 + sin(turn) * (0.28 + u * 1.10) - 0.72*u*u
+        let sz = sin(turn*0.73)*0.72 + u*0.44
+        let e = ease((phase-0.62)*2.0)
+        x = mix(x, sx, e)
+        y = mix(y, sy, e)
+        z = mix(z, sz, e)
+        radius *= mix(1.0, ease(u*14.0)*ease((1.0-u)*7.0), e)
+        // Pour: continuous jet plus carbonation contained inside the glass.
+        let pour = ease((phase-1.50)*2.3)
+        let bx = 0.35 + cos(turn + time*0.8) * std.f32.sqrt(seed) * 0.54
+        let by = -1.38 + loop_t * (0.15 + 1.65 * fill)
+        let bz = sin(turn + time*0.7) * std.f32.sqrt(seed) * 0.54
+        if i < n/4 {
+            let p = frac(time*1.36 + seed2)
+            bx = -0.33 + p*0.68 + sin(turn)*0.10*p
+            by = 1.49 - 0.65*p - (2.24 - 1.73*fill)*p*p + sin(turn*1.2)*0.09*p
+            bz = 0.06 + cos(turn)*0.11*p
+        }
+        x = mix(x,bx,pour)
+        y = mix(y,by,pour)
+        z = mix(z,bz,pour)
+        radius *= mix(1.0, 0.92, pour)
+        let dx = x-hand_x
+        let dy = y-hand_y
+        let inv = 1.0 / (0.25 + dx*dx + dy*dy)
+        let push = impulse * inv * 0.30 * (1.0-pour*0.82)
+        x += dx*push
+        y += dy*push
+        let j = i*4
+        data[j] = x
+        data[j+1] = y
+        data[j+2] = z
+        data[j+3] = radius
+    }
+    n.to_u32()
+}

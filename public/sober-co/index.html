@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f9e55c">
+<title>Sober &amp; Co. — A brighter kind of soda</title>
+<meta name="description" content="An independent product experience concept for Sober & Co. Explore Yuzu, Grapefruit and Ginger Ale.">
+<link rel="stylesheet" href="./style.css"><link rel="preload" href="./assets/body-bold.ttf" as="font" type="font/ttf" crossorigin>
+</head><body>
+<header class="nav"><a class="brand" href="#home" aria-label="Sober and Co. home">SOBER<span>&amp;CO.</span></a><nav><a href="#flavours">Flavours</a><a href="#pour">The pour</a></nav><a class="shop-link" href="#shop">Find your fizz <span>↗</span></a></header>
+<main id="home">
+<section class="experience" aria-label="Interactive beverage story">
+<div class="stage">
+<div class="grain"></div><div class="halo"></div><div class="wordmark" aria-hidden="true">FIZZ.</div>
+<div class="visual"><canvas id="world" aria-label="Interactive 3D soda can, citrus and sparkling drink"></canvas><div class="load">Opening something good<span></span></div><div class="fallback"><img src="./assets/hero.webp" alt="Yuzu soda concept can"></div></div>
+<div class="copy-area">
+ <article class="copy active"><span class="eyeline"><span></span> Sober &amp; Co. / <span data-flavour>Yuzu Soda</span></span><h1>GOOD<br>THINGS<br><em>FIZZ.</em></h1><p data-hero>Bright Japanese citrus. A little less sweet, a lot more alive.</p><button class="cta js-scroll" data-phase="1">Get a taste <span>↓</span></button></article>
+ <article class="copy"><span class="eyeline"><span></span> The flavour</span><h2 data-ingredient>BRIGHT<br>BY<br><em>NATURE.</em></h2><p data-detail>Fragrant yuzu brings floral, honeyed lemon notes. Light, crisp, never ordinary.</p><button class="text-link js-scroll" data-phase="2">See it pour <span>↓</span></button></article>
+ <article class="copy"><span class="eyeline"><span></span> The perfect serve</span><h2>POP.<br>POUR.<br><em>ENJOY.</em></h2><p>Ice first. A generous pour. Finish with a slice. Watch the bubbles come alive.</p><button class="text-link js-scroll" data-phase="3">Find your flavour <span>↓</span></button></article>
+ <article class="copy"><span class="eyeline"><span></span> Your fridge, upgraded</span><h2>THE<br><em>GOOD</em><br>STUFF.</h2><p>From delicate citrus to a sharp ginger kick. Pick a flavour for every kind of day.</p><a class="cta" href="#shop">Explore the drinks <span>↗</span></a></article>
+</div>
+<div class="flavour-switch" aria-label="Choose soda flavour"><button data-choice="0" aria-pressed="true"><span class="swatch yuzu"></span><span>Yuzu</span></button><button data-choice="1" aria-pressed="false"><span class="swatch grapefruit"></span><span>Grapefruit</span></button><button data-choice="2" aria-pressed="false"><span class="swatch ginger"></span><span>Ginger Ale</span></button></div>
+<div class="interaction"> <span class="motion-icon">✳</span> Move to stir the fizz</div>
+</div>
+</section>
+<section class="collection" id="shop"><header class="collection-head" id="flavours"><div><span class="eyeline">The Sober collection</span><h2>What's your <em>fizz?</em></h2></div><p>Something bright for every mood.<br>Choose your flavour on the official store.</p></header>
+<div class="products">
+<article class="product"><a href="https://soberandco.in/products/yuzu-soda" target="_blank" rel="noopener"><div class="product-art yellow"><img loading="lazy" src="./assets/yuzu.webp" alt="Yuzu Soda can design concept"></div><div class="product-title"><div><h3>Yuzu Soda</h3><p>Floral citrus · Low sugar</p></div><span class="arrow">↗</span></div></a></article>
+<article class="product"><a href="https://soberandco.in/products/grapefruit-soda" target="_blank" rel="noopener"><div class="product-art pink"><img loading="lazy" src="./assets/grapefruit.webp" alt="Grapefruit Soda can design concept"></div><div class="product-title"><div><h3>Grapefruit Soda</h3><p>Tart citrus · Low sugar</p></div><span class="arrow">↗</span></div></a></article>
+<article class="product"><a href="https://soberandco.in/products/zero-sugar-ginger-ale-natural-ginger-zero-calories" target="_blank" rel="noopener"><div class="product-art green"><img loading="lazy" src="./assets/ginger.webp" alt="Ginger Ale can design concept"></div><div class="product-title"><div><h3>Ginger Ale</h3><p>Ginger &amp; lime · Zero sugar</p></div><span class="arrow">↗</span></div></a></article>
+</div><a class="all-drinks" href="https://soberandco.in/collections/our-flavours" target="_blank" rel="noopener">Shop all flavours ↗</a></section>
+</main><footer><a href="#home" class="brand">SOBER<span>&amp;CO.</span></a><p>Independent website redesign concept by Dixit Parmar. Illustrative packaging; not the official store.</p><a href="https://soberandco.in/" target="_blank" rel="noopener">Visit the official brand ↗</a></footer>
+<script src="./vendor/lenis.min.js"></script><script type="module" src="./experience.js"></script>
+</body></html>
