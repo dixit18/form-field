@@ -199,8 +199,9 @@ render=(t,p)=>{if(cardMode)return;adjust();update(p,t);
  const mobile=innerWidth<=720;
  const cam=keysPose(p,[[0,[.13,.18,8.75]],[.65,[.3,.17,9.0]],[1.05,[-.55,.20,7.45]],[1.42,[.0,.85,4.8]],[1.65,[.22,.8,4.85]],[1.95,[.18,.16,8.7]],[2.5,[.20,.18,8.35]],[2.95,[.12,.20,8.6]]]);
  const look=keysPose(p,[[0,[0,0,0]],[1.05,[0,.08,.10]],[1.4,[0,.20,.45]],[1.65,[0,.06,.55]],[1.95,[0,.08,0]],[3,[0,0,0]]]);
- const mobileOffset=keysPose(p,[[0,[2.05]],[.66,[1.6]],[1.02,[1.2]],[1.42,[.85]],[1.65,[.85]],[2.05,[1.35]],[2.5,[1.35]],[2.95,[1.8]]])[0];
- camera.position.set(cam[0],cam[1],cam[2]+(mobile?mobileOffset+Math.max(0,.88-camera.aspect)*2.7:0));camera.lookAt(...look);rig.rotation.set(0,0,0);renderer.render(scene,camera);frameCount++};
+ const mobileOffset=keysPose(p,[[0,[2.05]],[.66,[1.6]],[1.02,[1.2]],[1.42,[.85]],[1.65,[.85]],[2.05,[2.05]],[2.5,[2.05]],[2.95,[1.8]]])[0];
+ const mobilePourCenter=mobile?-.34*seg(p,1.72,1.99)*(1-seg(p,2.51,2.84)):0;
+ camera.position.set(cam[0]+mobilePourCenter,cam[1],cam[2]+(mobile?mobileOffset+Math.max(0,.88-camera.aspect)*2.7:0));camera.lookAt(look[0]+mobilePourCenter,look[1],look[2]);rig.rotation.set(0,0,0);renderer.render(scene,camera);frameCount++};
 window.__soberCard=async(n)=>{cardMode=true;choose(n);update(0,0);[fruitA.g,fruitB.g,fruitC.g,ginger,glassGroup,glassFruit.g,jet,drops,shadow,...lineup.map(x=>x.g)].forEach(o=>o.visible=false);hero.g.visible=true;hero.g.scale.setScalar(1.07);hero.g.position.set(0,0,0);hero.g.rotation.set(.08,-.11,-.11);camera.position.set(0,0,7.35);camera.lookAt(0,0,0);rig.rotation.set(0,0,0);renderer.render(scene,camera);await new Promise(r=>requestAnimationFrame(r));return canvas.toDataURL('image/png')};
 render(0,0);document.body.classList.add('ready');ready=true;
 }catch(error){console.error('3D experience unavailable',error);backend='fallback';particleMode='unavailable';document.body.classList.add('fallback-mode');document.querySelectorAll('.serve-controls button').forEach(b=>b.disabled=true);ready=true;render=()=>{}}
