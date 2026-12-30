@@ -18,11 +18,14 @@ body{font-family:system-ui,sans-serif}#loading{background:radial-gradient(ellips
 @media(max-width:940px){#radar{bottom:144px;width:90px;height:90px}body.free #radar{display:none}}
 @media(max-width:700px){#tools{flex-direction:column;align-items:flex-end}#title{font-size:clamp(20px,6vw,31px)}#coords{font-size:9px}nav{max-width:98vw;justify-content:flex-start}nav button{padding:10px 7px;font-size:11px}footer{padding-inline:3px}#hint{max-width:93vw}#radar{bottom:179px}#routeBar input{width:110px}aside{max-width:95vw}}
 @media(max-height:480px){#radar,#hint{display:none}#pads{bottom:87px}#pads button{padding:7px}header{padding:9px 2%}#title{font-size:23px}#tools{flex-direction:row}#tools button{padding:7px}#chart{float:left;width:40%;height:46vh;margin-right:14px!important}#results{max-height:28vh}}
+#history{position:fixed;left:3.3%;top:clamp(110px,10vw,146px);display:flex;gap:4px}#history button{font:21px Arial;padding:6px 12px}button:disabled{opacity:.48;cursor:default}#meter{width:150px;padding:0;accent-color:#ffc579;touch-action:none}#reverse{padding:6px 8px;font-size:12px}#routeBar{font-size:11px}#routeBar[hidden]{display:none}#remaining{display:inline-block;min-width:95px}#pads button{touch-action:none;-webkit-user-select:none}
+@media(max-width:700px){#history{top:99px}#history button{font-size:18px}#meter{width:105px}#routeBar{padding:5px}#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#radar{bottom:190px}}
+@media(max-height:480px){#history{top:85px}#routeBar{padding:3px 8px}}
 </style>
-<header><div><small>SURAT &nbsp; / &nbsp; GUJARAT</small><h1 id=title>Cable Bridge</h1><span id=coords></span></div><div id=tools><button id=speed hidden>1×</button><button id=find>⌕ &nbsp; Search &amp; map</button><button id=light>Sunset</button><button id=pause>Pause orbit</button></div></header>
-<footer><div id=routeBar hidden><progress id=meter value=0 max=1></progress> &nbsp; <span id=remaining></span></div><div id=hint>Drag to orbit · Scroll or pinch to zoom · Choose Explore for free movement</div><nav><button class=on>Bridge</button><button>Adajan</button><button>Athwa</button><button>Ride across</button><button>Explore</button><button id=walk>Street</button></nav>
+<header><div><small>SURAT &nbsp; / &nbsp; GUJARAT</small><h1 id=title>Cable Bridge</h1><span id=coords></span></div><div id=history><button id=prev title="Previous view" aria-label="Previous view">←</button><button id=next title="Next view" aria-label="Next view">→</button></div><div id=tools><button id=speed hidden>1×</button><button id=find>⌕ &nbsp; Search &amp; map</button><button id=light>Sunset</button><button id=pause>Pause orbit</button></div></header>
+<footer><div id=routeBar hidden><button id=reverse>⇄ Reverse</button> <input type=range min=0 max=1 step=.0001 id=meter value=0 aria-label="Journey position"> &nbsp; <span id=remaining></span></div><div id=hint>Drag to orbit · Scroll or pinch to zoom · Choose Explore for free movement</div><nav><button class=on>Bridge</button><button>Adajan</button><button>Athwa</button><button>Ride across</button><button>Explore</button><button id=walk>Street</button></nav>
 <aside><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://sites.research.google/open-buildings/">Google Open Buildings</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="https://polyhaven.com">Poly Haven</a> · Estimated architecture</aside></footer>
-<div id=pads><div><button data-k=a>←</button><button data-k=d>→</button><button data-k=q>Down</button><button data-k=e>Up</button></div><div><button data-k=w>Forward</button><button data-k=s>Back</button><button id=fast>Fast</button><button id=level>Recenter</button></div></div>
+<div id=pads><div><button data-k=a>←</button><button data-k=d>→</button><button data-k=q>Down</button><button data-k=e>Up</button></div><div><button data-k=w>Forward</button><button data-k=s>Reverse</button><button id=fast>Fast</button><button id=level>Recenter</button></div></div>
 <dialog id=mapbox><button id=exit>✕</button><input id=query placeholder="Search a place, road or latitude, longitude" autocomplete=off><div id=routeChoice><button class=on id=fly>Fly to pin</button><button id=follow>Follow roads</button></div><svg id=chart viewBox="-7000 -7450 16200 16200" xmlns="http://www.w3.org/2000/svg"></svg><p><span id=routeMsg>Tap the map or pick a result. The red dot marks your position.</span></p><div id=results></div></dialog>
 <canvas id=radar width=256 height=256 aria-label="Open map"></canvas><div id=loading><div>Surat<small id=pct>Loading the Tapi…</small></div></div>
 <script>
@@ -51,7 +54,13 @@ sun.position.set(-180,127,100);scene.add(sun,sky,sun.target)
 gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
 Object.assign(sun.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:560});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.18;sun.shadow.bias=-.00014
 const mesh=(g,m)=>{let a=new T.Mesh(g,m);scene.add(a);return a},mat=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})
-const ground=mesh(new T.PlaneGeometry(32000,32000),mat(0x988e72));ground.renderOrder=-5;ground.material.depthWrite=false;ground.rotation.x=-Math.PI/2;ground.receiveShadow=true
+const ground=mesh(new T.PlaneGeometry(32000,32000),mat(0x988e72));let soil=cement.clone();soil.repeat.set(1100,1100);ground.material.map=soil;ground.material.color.set(0xd0bf99)
+ground.material.onBeforeCompile=s=>s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+vec3 tint=texture2D(map,vMapUv).rgb;
+float variation=texture2D(map,vMapUv*.074).g;
+diffuseColor.rgb*=mix(vec3(.51,.52,.35),vec3(.94,.91,.88),smoothstep(.1,.48,variation))*(.42+.64*tint);
+`)
+ground.renderOrder=-5;ground.material.depthWrite=false;ground.rotation.x=-Math.PI/2;ground.receiveShadow=true
 function surface(polys,m,y){
  let pts=[],indices=[]
  for(let rings of polys){
@@ -67,7 +76,10 @@ const env={value:dusk},haze={value:new T.Color()},viewSky=`
 vec3 skyAt(vec3 d){
 vec2 uv=vec2(atan(d.z,d.x)/6.283185+.5,asin(clamp(d.y,-1.,1.))/3.14159+.5);
 vec3 c=texture2D(pano,uv).rgb;
-return mix(c*(1.-night*.94),mist,1.-smoothstep(-.02,.23,d.y));
+float alignment=max(0.,dot(d,normalize(vec3(.54,.106,-.84))));
+vec3 halo=vec3(1.,.55,.2)*(.25*pow(alignment,13.)+.55*pow(alignment,270.));
+vec3 disc=vec3(1.,.88,.64)*smoothstep(.99989,.99994,alignment);
+return mix(c*(1.-night*.96),mist,1.-smoothstep(.0,.29,d.y))+(1.-night)*(halo+disc);
 }`
 const reflection=new T.WebGLRenderTarget(720,400,{generateMipmaps:false}),mirror=cam.clone(),project=new T.Matrix4()
 mirror.layers.set(2)
@@ -86,7 +98,9 @@ void main(){
 vec3 d=normalize(p-cameraPosition);float w=wave(p.xz)*.55;
 vec3 r=reflect(d,normalize(vec3(.019*wave(p.zx*.63)*.56,1.,.029*w)));
 vec3 base=mix(vec3(.046,.107,.105),vec3(.003,.012,.026),night);
-vec3 c=mix(base,skyAt(r),.14+.66*pow(1.-abs(d.y),3.));
+vec3 c=mix(base,skyAt(r),.19+.69*pow(1.-abs(d.y),3.));
+float sparkle=pow(max(dot(r,normalize(vec3(.54,.106,-.84))),0.),550.);
+c+=vec3(.89,.42,.13)*sparkle*max(.0,w+.24)*(1.-night);
 c+=vec3(.021,.018,.014)*w*(1.-night);float crossX=dot(p.xz,vec2(.884,-.467));float along=dot(p.xz,vec2(.467,.884));
 c*=.58+.42*smoothstep(9.,15.,abs(crossX+6.+w*.1));
 vec4 projected=project*vec4(p,1.);
@@ -118,6 +132,12 @@ float lum=fract(sin(dot(floor(st)+vColor.rg,vec2(54.2,29.1)))*2271.);
 float shade=.45+.55*smoothstep(0.,10.,wall.y);
 outgoingLight*=shade*(.78+.22*smoothstep(.0,.24,f.y));
 float border=vColor.r>.7?.21:.115;
+float glazing=step(.575,vColor.r);
+float recess=smoothstep(.02,.27,f.y)*(1.-smoothstep(.72,.99,f.y));
+outgoingLight*=mix(.57,1.,recess);
+vec2 eye=normalize(vViewPosition).xy;
+float curtain=step(.84,fract((f.x+.042*eye.x)*5.))*step(.4,lum);
+float room=step(.5,fract((f.x+eye.x*.12)*1.36))*step(.64,lum);
 float w=step(border,f.x)*step(f.x,1.-border)*step(.32,f.y)*step(f.y,.83);
 if(vColor.r<.58)w=step(.075,f.x)*step(f.x,.925)*step(.21,f.y)*step(f.y,.92);
 float visibility=1.-smoothstep(90.,570.,vViewPosition.z);
@@ -125,7 +145,10 @@ if(f.y<.12)outgoingLight*=.8;
 if(f.x<.03)outgoingLight*=.64;
 float mullion=step(.021,abs(f.x-.5));
 vec3 glass=mix(vec3(.012,.021,.031),vec3(.097,.153,.179),f.y*.6+lum*.25);
-glass*=.45+.55*smoothstep(.0,.5,f.x);
+glass*=.5+.5*smoothstep(.0,.5,f.x);
+glass+=vec3(.13,.10,.078)*room+vec3(.067,.054,.04)*curtain;
+float reflected=smoothstep(.15,.86,f.y-eye.y*.32);
+glass=mix(glass,vec3(.29,.38,.43),reflected*(1.-glazing*.65)*.68);
 glass=mix(glass,vec3(.01,.017,.027)+step(.69,lum)*vec3(.91,.52,.23)*lum,night);
 outgoingLight=mix(outgoingLight,glass,w*mullion*(.48+.52*visibility));
 if(f.y>.3&&f.y<.34&&f.x>.12&&f.x<.88)outgoingLight*=1.34;
@@ -133,6 +156,11 @@ if(f.x<.19&&f.y>.41&&f.y<.62&&lum>.54)outgoingLight=vec3(.38,.36,.32)*(1.-night*
 
 if(vColor.b<.48 && f.y<.32)outgoingLight*=.44+.5*step(.1,fract(f.x*12.));
 if(f.y>.94)outgoingLight*=1.49;
+if(wall.y<3.14&&vColor.b<.53){
+ float grille=.47+.24*step(.5,fract(wall.y*8.));
+ outgoingLight=mix(outgoingLight,vec3(.125,.14,.142)*grille*(1.-.88*night),step(.08,f.x)*step(f.x,.94)*step(f.y,.83));
+}
+outgoingLight=mix(outgoingLight,diffuseColor.rgb*(1.-.93*night)*.57,.48*smoothstep(170.,620.,vViewPosition.z));
 }
 #include <opaque_fragment>`)
 }
@@ -143,16 +171,45 @@ for(let i=0;i<B.length;){
  tiles.push({x:x*320+160,z:z*320+160,n,off,lod:0})
 }
 function bake(t,lod){
- let pos=[],uv=[],cols=[],idx=[],i=t.off;seed=t.off+33;let roofs=[]
+ t.walls=lod===3?[]:null;let pos=[],uv=[],cols=[],idx=[],i=t.off;seed=t.off+33;let roofs=[],trim=[]
  for(let k=0;k<t.n;k++){
  let n=B[i++],area=B[i++],r=rand(),c=palette[Math.floor(rand()*palette.length)]
  if(n<3||area<(lod===1?190:lod===2?55:0)){i+=2*n;continue}
  let points=[]
  for(let j=0;j<n;j++)points.push(new T.Vector2(B[i++]/3,B[i++]/3))
  let h=3.22*Math.max(1,Math.round(E.tapi_height(area,r,t.x<1200?1:0)/3.22))
+ if(t.walls){
+ let xx=points.map(p=>p.x),zz=points.map(p=>p.y)
+ t.walls.push([Math.min(...xx),Math.max(...xx),Math.min(...zz),Math.max(...zz),h,points])
+ }
  if(lod===3&&area>53&&r>.18){
  let m=points.reduce((s,a)=>s.add(a),new T.Vector2()).divideScalar(n)
  roofs.push([m.x,h,m.y,r])
+ }
+ if(lod===3&&area>105&&h>6&&trim.length<3800){
+ let longest=0,face=0
+ for(let j=0;j<n;j++){let l=points[j].distanceTo(points[(j+1)%n]);if(l>longest){face=j;longest=l}}
+ let signed=T.ShapeUtils.area(points)>0?1:-1
+ for(let j=0;j<n;j++){
+ let a=points[j],b=points[(j+1)%n],length=a.distanceTo(b)
+ if(length<4)continue
+ let angle=Math.atan2(a.x-b.x,a.y-b.y),xx=(b.y-a.y)*signed/length,zz=(a.x-b.x)*signed/length
+ function add(y,offset,width,height,len,color,along=0){
+ trim.push([(a.x+b.x)/2+xx*offset+along*Math.sin(angle),y,(a.y+b.y)/2+zz*offset+along*Math.cos(angle),width,height,len,angle,color])}
+ add(h+.32,-.08,.23,.68,length,0xb8af9d)
+ if(j!==face||length<7)continue
+ if(c.r>.58){
+ let len=Math.min(12,length*.73)
+ for(let f=3.22;f<h-.5;f+=3.22){
+ add(f,.48,1.18,.24,len,0xe7dfcf)
+ add(f+.63,1.01,.11,.97,len,0x627278)
+ add(f+1.16,1.02,.13,.095,len,0xe3e1d8)
+ }
+ for(let k of [-1,1])add((h+3.22)/2,.48,1.22,h-3.22,.32,0xddd3bd,k*len*.49)
+ }else{
+ for(let k=-length*.45;k<length*.46;k+=3.5)add(h/2,.17,.43,h,.31,0xc1b9ae,k)
+ }
+ }
  }
  let base=pos.length/3
  for(let v of points){pos.push(v.x,h,v.y);uv.push(v.x,v.y);cols.push(c.r,c.g,c.b)}
@@ -169,6 +226,11 @@ function bake(t,lod){
  for(let [key,val,n] of [['position',pos,3],['uv',uv,2],['color',cols,3]])g.setAttribute(key,new T.Float32BufferAttribute(val,n))
  g.setIndex(idx);g.computeVertexNormals()
  let b=mesh(g,facade);b.castShadow=b.receiveShadow=lod===3;
+ if(trim.length){
+ let fittings=batch(trim.length)
+ for(let args of trim)put(fittings,...args)
+ fittings.castShadow=fittings.receiveShadow=fittings.frustumCulled=true;b.add(fittings)
+ }
  if(roofs.length){
  let huts=batch(roofs.length),tanks=batch(roofs.length,new T.CylinderGeometry(.78,.81,1.38,8))
  for(let [x,h,z,r] of roofs){
@@ -189,7 +251,7 @@ function stream(){
  lastX=x;lastY=y;lastZ=z;pending=[]
  for(let t of tiles){
  let d=E.tapi_lod(t.x-x,t.z-z,Math.min(y,850))
- if(!d&&t.b){discard(t.b);t.b=null;t.lod=0}
+ if(!d&&t.b){discard(t.b);t.b=null;t.lod=0;t.walls=null}
  if(d&&t.lod!==d){t.next=d;t.dist=(t.x-x)**2+(t.z-z)**2;pending.push(t)}
  }
  pending.sort((a,b)=>b.dist-a.dist)
@@ -229,6 +291,18 @@ for(let [w,b,l] of roads){
  put(trunks,tx,r*.65,tz,.37,r*1.5,.38,a,0x67513a)
  for(let f=0;f<2;f++)put(trees,tx+f*r*.49,1.35*r+f,tz+f*.65,r,r*.84,r,a+f,rand()>.5?0x40502b:0x62783a)}
  }}
+// A textured shoulder, dashed markings and local curb edges on larger roads.
+const curbs=batch(38000),marks=batch(40000),edges=batch(26000,new T.PlaneGeometry().rotateX(-Math.PI/2))
+for(let [x,y,z,w,h,l,a] of street){
+ if(w<7||l<14||y>2||Math.hypot(x,z)>3500)continue
+ let [u,d]=local(x,z);if(Math.abs(u)<20&&Math.abs(d)<510)continue
+ for(let k of [-1,1]){
+ let off=k*(w*.5+.73),X=x+Math.cos(a)*off,Z=z-Math.sin(a)*off
+ if(curbs.count<38000)put(curbs,X,y-.05,Z,1.45,.31,l-3,a,0xb7ab96)
+ if(edges.count<26000)put(edges,x+Math.cos(a)*k*(w*.5-.26),y+.02,z-Math.sin(a)*k*(w*.5-.26),.108,1,l-4,a,0xefe7ca)
+ }
+ for(let j=-l*.5+5;j<l*.5-4&&marks.count<40000;j+=7)put(marks,x+Math.sin(a)*j,y+.032,z+Math.cos(a)*j,.116,.016,2.95,a,0xf8edcc)
+}
 let streets=batch(street.length,new T.PlaneGeometry().rotateX(-Math.PI/2),roadMat)
 for(let row of street)put(streets,...row)
 const chunks=[]
@@ -247,7 +321,7 @@ function partition(b,range){
  part.receiveShadow=true;part.castShadow=b!==streets;part.frustumCulled=true;part.computeBoundingSphere();chunks.push([part,range])
  }
 }
-partition(streets,2700);partition(trunks,1050);partition(trees,960)
+partition(curbs,670);partition(marks,540);partition(edges,670);partition(streets,2700);partition(trunks,1050);partition(trees,960)
 let bridge=batch(5400),deck=batch(160,cube,roadMat),bulbs=batch(200,cube,new T.MeshBasicMaterial({color:0xffdb95})),stays=batch(100,new T.CylinderGeometry(1,1,1,8)),rails=batch(3000)
 for(let m of [bridge,deck,stays,rails])m.castShadow=m.receiveShadow=true
 function beam(x,y,z,w,h,l,c=0xe8e2d5,b=bridge,slope=0){
@@ -334,7 +408,7 @@ function reflectBridge(){
  let h=cam.position.y-.21,dist=cam.position.length()
  shared.gain.value=Math.max(0,Math.min(1,(930-dist)/420))
  if(!shared.gain.value||h<1)return
- if(frames>1&&frames%3&&mode!==3&&mode!==4&&mode!==6&&!flight)return
+ if(frames>1&&frames%3&&!flight)return
  mirror.aspect=cam.aspect;mirror.fov=cam.fov+9;mirror.updateProjectionMatrix()
  let dir=cam.getWorldDirection(new T.Vector3());dir.y*=-1
  mirror.position.copy(cam.position);mirror.position.y=.21-h
@@ -362,46 +436,183 @@ void main(){vec4 p=modelViewMatrix*vec4(position,1.);col=color*(1.-smoothstep(80
 varying vec3 col;
 void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(col,exp(-d*5.)+smoothstep(.91,1.,1.-d));}`}))
 scene.add(halos);halos.layers.enable(2)
+// A textured riparian strip follows the long river polygons.
+let bankPos=[],bankUV=[],bankIndex=[],grove=batch(5500,crown)
+for(let [outer] of water){
+ if(outer.length<90)continue
+ let side=0
+ for(let j=2;j<outer.length;j+=2)side+=outer[j-2]*outer[j+1]-outer[j]*outer[j-1]
+ if(Math.abs(side)<350000)continue
+ for(let j=2;j<outer.length;j+=2){
+ let x=outer[j-2],z=outer[j-1],dx=outer[j]-x,dz=outer[j+1]-z,l=Math.hypot(dx,dz)
+ if(l<1||l>480)continue
+ let nx=dz/l*Math.sign(side),nz=-dx/l*Math.sign(side),i=bankPos.length/3
+ for(let [u,d,h] of [[0,-2,.225],[1,-2,.225],[1,8,.29],[0,8,.29]]){
+ bankPos.push(x+dx*u+nx*d,h,z+dz*u+nz*d);bankUV.push(l*u*.14,d*.14)}
+ bankIndex.push(i,i+1,i+2,i,i+2,i+3)
+ if(Math.hypot(x,z)>3600)continue
+ for(let k=0;k<l&&grove.count<5500;k+=3+rand()*7){
+ let v=3+rand()*9,X=x+k*dx/l+nx*v,Z=z+k*dz/l+nz*v
+ if(Math.abs(local(X,Z)[0])<15)continue
+ let r=.8+rand()*2.64
+ put(grove,X,r*.68,Z,r*1.5,r*.9,r,rand()*3,rand()>.5?0x576731:0x394c2e)
+ }
+ }
+}
+let shore=new T.BufferGeometry()
+shore.setAttribute('position',new T.Float32BufferAttribute(bankPos,3));shore.setAttribute('uv',new T.Float32BufferAttribute(bankUV,2));shore.setIndex(bankIndex);shore.computeVertexNormals()
+mesh(shore,new T.MeshLambertMaterial({map:cement,color:0x978564,side:T.DoubleSide})).receiveShadow=true
+partition(grove,1450)
 let phase=0
 function lighting(){
  let n=night.value=+(phase===2),f=[0xeac5ad,0xd2dfe5,0x182033][phase]
  scene.fog=new T.FogExp2(f,.00087);haze.value.set(f);env.value=phase===1?day:dusk
- sun.color.set([0xffbf84,0xffefd7,0x9bbcf2][phase]);sun.intensity=[2.7,2.65,.29][phase]
+ sun.color.set([0xffbf84,0xffefd7,0x9bbcf2][phase]);sun.intensity=[3.25,2.65,.29][phase]
  sky.color.set([0xefecff,0xeaf4ff,0x96afe0][phase]);sky.intensity=[1.42,1.78,.31][phase]
  halos.visible=!!n;stays.material.emissive.set(n?0x699dc0:0);bulbs.material.color.set(n?0xffbb52:0xfff4e4);bridge.material.emissive.set(n?0x433536:0)
  $('light').textContent=['Sunset','Day','Night'][phase]
 }
 lighting();$('light').onclick=()=>{phase=(phase+1)%3;lighting()}
-let presets=[[0,25,214,-.29,.196,'Cable Bridge'],[-697,-891,503,2.94,.56,'Adajan'],[755,88,440,.43,.51,'Athwa']]
+let presets=[[0,25,239,-.36,.166,'Cable Bridge'],[-697,-891,503,2.94,.56,'Adajan'],[755,88,440,.43,.51,'Athwa']]
 let state=presets[0].slice(0,5),auto=!matchMedia('(prefers-reduced-motion: reduce)').matches,mode=0,flight=null,keys={},yaw=0,pitch=0,ride=0,boost=false
 const buttons=[...document.querySelectorAll('nav button')],hint=$('hint'),pause=$('pause')
+// Retain camera and playback state per browser entry, including suspended flights.
+let stack=[],slot=-1,restoring=false,dir=1,walking=false,locked=false
+const prev=$('prev'),next=$('next'),meter=$('meter')
+function capture(){
+ return {mode,name:$('title').textContent,state:state.slice(),flight:flight&&structuredClone(flight),values:Array.from(pose),yaw,pitch,ride,boost,phase,auto,walking,locked,dir,rate,follow,tour:tour&&{...tour}}
+}
+function controls(){
+ prev.disabled=slot<=0;next.disabled=slot+1>=stack.length
+ if(mode===3){$('title').textContent=dir>0?'To Athwa':'To Adajan';hint.textContent=(dir>0?'Adajan to Athwa':'Athwa to Adajan')+' · Drag to look around'}
+ $('reverse').textContent=dir>0?'⇄ Reverse':'⇄ Forward'
+ $('speed').textContent=rate+'×'
+ $('fast').classList.toggle('on',boost)
+ $('routeBar').hidden=$('speed').hidden=mode!==3&&mode!==6
+ buttons.forEach((b,i)=>b.classList.toggle('on',mode===4?i===(walking?5:4):mode!==5&&mode===i))
+}
+function navigate(action){
+ if(restoring)return action()
+ stack[slot]=capture()
+ action()
+ stack.splice(++slot);stack.push(capture());controls()
+ try{history.pushState({surat:slot},'','#view-'+slot)}catch{}
+}
+function restore(index){
+ if(!stack[index]||index===slot)return
+ if(box.open)box.close()
+ stack[slot]=capture();slot=index;let q=stack[index]
+ restoring=true;points.clear();keys={};select(q.mode,q.name)
+ state=q.state.slice();flight=q.flight&&structuredClone(q.flight);pose.set(q.values)
+ ;({yaw,pitch,ride,boost,phase,walking,locked,dir,rate,follow}=q)
+ tour=q.tour&&{...q.tour};if(tour)drawTrack()
+ lighting();controls();orbit(q.auto);camera(0);drawMap();restoring=false
+}
+function step(n){
+ if(!stack[slot+n])return
+ if(history.state?.surat===slot)history.go(n);else restore(slot+n)
+}
+prev.onclick=()=>step(-1);next.onclick=()=>step(1)
+window.addEventListener('popstate',e=>{if(Number.isInteger(e.state?.surat))restore(e.state.surat)})
+function scrub(v){
+ let t=Math.min(1,Math.max(0,v))
+ if(mode===3)ride=-367+850*t
+ if(tour)tour.d=t*tour.len
+ orbit(false);follow=true;camera(0);drawMap()
+}
+meter.oninput=()=>scrub(+meter.value)
+$('reverse').onclick=()=>{
+ dir*=-1
+ if(mode===3){pitch=-.026}
+ follow=true;controls();orbit(true)
+}
+function playback(){
+ if(mode===4)return navigate(()=>go(pose[0],pose[2],'Surat',350,.3,.66))
+ if(!auto&&(mode===3||mode===6)){
+ let t=tour?tour.d/tour.len:(ride+367)/850
+ if((dir===1&&t>=1)||(dir===-1&&t<=0))scrub(dir>0?0:1)
+ }
+ orbit(!auto)
+}
+function bottom(x,z){
+ let [u,d]=local(x,z)
+ if(Math.abs(u)<12&&d>=-420&&d<=498)return level(d)+1.91
+ return 2.32
+}
+// Check the closest outline before allowing movement through walls at ground level.
+function blocked(x,z,y){
+ if(y>57)return false
+ for(let t of tiles){
+ if(!t.walls||Math.abs(t.x-x)>250||Math.abs(t.z-z)>250)continue
+ for(let [x0,x1,z0,z1,h,p] of t.walls){
+ if(x<x0||x>x1||z<z0||z>z1||y>h+.25)continue
+ let inside=false
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+ let a=p[i],b=p[j]
+ if((a.y>z)!==(b.y>z)&&x<(b.x-a.x)*(z-a.y)/(b.y-a.y)+a.x)inside=!inside
+ }
+ if(inside)return true
+ }
+ }
+ return false
+}
+function walkStep(dt){
+ let x=pose[0],y=pose[1],z=pose[2],forward=(keys.w||0)-(keys.s||0),side=(keys.d||0)-(keys.a||0),up=(keys.e||0)-(keys.q||0)
+ if(up)locked=false
+ let fast=boost||keys.shift,speed=locked?(fast?8:3.9):fast?78:y>24?34:6
+ let norm=Math.max(1,Math.hypot(forward,side))
+ if(!forward&&!side){pose[3]*=Math.exp(-25*dt);pose[5]*=Math.exp(-25*dt)}
+ if((pose[3]*Math.sin(yaw)-pose[5]*Math.cos(yaw))*forward<0){pose[3]=0;pose[5]=0}
+ E.tapi_move(pp,6,forward/norm,side/norm,up,yaw,speed,dt)
+ pose[0]=Math.max(-6820,Math.min(9060,pose[0]));pose[2]=Math.max(-7320,Math.min(8550,pose[2]))
+ let [u,d]=local(x,z),[a,b]=local(pose[0],pose[2])
+ if(locked&&Math.abs(u)<12&&d>-418&&d<496&&b>-418&&b<496){
+ let q=v(Math.max(-11.3,Math.min(11.3,a)),0,b);pose[0]=q.x;pose[2]=q.z
+ }
+ let min=bottom(pose[0],pose[2])
+ pose[1]=locked?min:Math.max(min,Math.min(1450,pose[1]))
+ if(blocked(pose[0],pose[2],pose[1])&&!blocked(x,z,y)){
+ if(!blocked(pose[0],z,pose[1])){pose[2]=z;pose[5]=0}
+ else if(!blocked(x,pose[2],pose[1])){pose[0]=x;pose[3]=0}
+ else{pose.set([x,y,z,0,0,0])}
+ }
+ cam.position.fromArray(pose)
+}
+
 function orbit(on){auto=on;pause.textContent=mode===6?(on?'Pause tour':'Resume tour'):mode===4?'Aerial view':mode===3?(on?'Pause ride':'Resume ride'):(on?'Pause orbit':'Resume orbit')}
 function select(i,name){
- tour=null;$('speed').hidden=true;$('routeBar').hidden=true;document.body.classList.toggle('free',i===4);mode=i;buttons.forEach((b,k)=>b.classList.toggle('on',i===k&&i!==5));$('title').textContent=name
+ walking=locked=false;dir=1;rate=1;tour=null;$('speed').hidden=true;$('routeBar').hidden=true;document.body.classList.toggle('free',i===4);mode=i;buttons.forEach((b,k)=>b.classList.toggle('on',i===k&&i!==5));$('title').textContent=name
  $('pads').className=i===4?'show':''
  hint.textContent=i===4?'Drag to look · WASD to travel · Q / E elevation · Shift for speed':i===3?'Adajan to Athwa · Drag to look around':'Drag to orbit · Scroll or pinch to zoom · Search or tap the map to travel'
- flight=null;keys={};orbit(i!==4)
+ flight=null;keys={};pose.fill(0,3);orbit(i!==4);controls()
 }
 function go(x,z,name,r=245,a=.55,p=.56,m=5){
- let initial=mode<3||mode===5?state.slice():[cam.position.x,cam.position.z,38,a,.65]
+ let initial=state.slice()
+ if(mode===4||mode===3||mode===6){
+ let v=cam.getWorldDirection(new T.Vector3()),tilt=Math.max(.08,Math.asin(-v.y))
+ let distance=Math.max(12,Math.min(300,(cam.position.y-14)/Math.sin(tilt)))
+ let bearing=Math.atan2(-v.x,-v.z)
+ initial=[cam.position.x-distance*Math.cos(tilt)*Math.sin(bearing),cam.position.z-distance*Math.cos(tilt)*Math.cos(bearing),distance,bearing,tilt]
+ }
+ a=initial[3]+Math.atan2(Math.sin(a-initial[3]),Math.cos(a-initial[3]))
  select(m,name);state=initial;flight={from:initial,to:[x,z,r,a,p],t:0}
 }
 function explore(){
- if(mode===4)return
+ if(mode===4){walking=locked=false;controls();$('title').textContent='Explore Surat';return}
  let d=cam.getWorldDirection(new T.Vector3())
  yaw=Math.atan2(d.x,-d.z);pitch=Math.asin(d.y);pose.set([...cam.position.toArray(),0,0,0]);select(4,'Explore Surat')
 }
 function choose(i){
  if(i<3){let [x,z,r,a,p,n]=presets[i];go(x,z,n,r,a,p,i)}
- if(i===3){select(3,'To Athwa');ride=-367;yaw=Math.PI-theta;pitch=-.026}
+ if(i===3){select(3,'To Athwa');follow=true;ride=-367;yaw=Math.PI-theta;pitch=-.026}
  if(i===4)explore()
  if(i===5){
  let [x,z]=mode===4||mode===3||mode===6?[cam.position.x,cam.position.z]:flight?[flight.to[0],flight.to[1]]:state
  explore();snap(x,z)
  }
 }
-buttons.forEach((b,i)=>b.onclick=()=>choose(i))
-pause.onclick=()=>mode===4?go(pose[0],pose[2],'Surat',350,.3,.66):orbit(!auto)
+buttons.forEach((b,i)=>b.onclick=()=>navigate(()=>choose(i)))
+pause.onclick=playback
 $('fast').onclick=()=>{boost=!boost;$('fast').classList.toggle('on',boost)}
 function floor(x,z){
  let [u,d]=local(x,z)
@@ -409,38 +620,43 @@ function floor(x,z){
  return 2.35
 }
 function snap(x,z){
+ walking=locked=true;boost=false;controls()
  let [u,d]=local(x,z)
  if(Math.abs(u)<25&&d>-420&&d<498){
- let p=v(10.62,level(d)+1.91,d);pose.set([p.x,p.y,p.z,0,0,0]);yaw=d>0?-theta:Math.PI-theta
+ let p=v(10.62,level(d)+1.91,d);pose.set([p.x,p.y,p.z,0,0,0]);yaw=Math.PI-theta
  }else{
  let best=Infinity,px=x,pz=z
  for(let [cx,y,cz,w,h,l,a] of street){
  if(w<5||y>1)continue
  let sx=Math.sin(a),sz=Math.cos(a),k=Math.max(-l/2,Math.min(l/2,(x-cx)*sx+(z-cz)*sz))
  let tx=cx+sx*k,tz=cz+sz*k,dist=(x-tx)**2+(z-tz)**2
- if(dist<best){best=dist;px=tx;pz=tz;yaw=Math.PI-a}
+ if(dist<best&&!blocked(tx,tz,2.35)){best=dist;px=tx;pz=tz;yaw=Math.PI-a}
  }
  pose.set([px,floor(px,pz),pz,0,0,0])
  }
  pitch=-.025;$('title').textContent='Street view'
 }
-$('level').onclick=()=>snap(pose[0],pose[2])
+$('level').onclick=()=>navigate(()=>snap(pose[0],pose[2]))
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1}
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>keys[b.dataset.k]=0
 }
 onkeydown=e=>{if($('mapbox').open)return
  let k=e.key.toLowerCase()
- if('wasdqe'.includes(k)){explore();keys[k]=1}
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(['arrowleft','arrowright','arrowdown','arrowup'].includes(k)&&(mode===3||mode===6)){
+ e.preventDefault();scrub(+meter.value+(['arrowleft','arrowdown'].includes(k)?-.03:.03));return}
+ k=({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[k]||k
+ if('wasdqe'.includes(k)){e.preventDefault();if(mode!==4)navigate(explore);keys[k]=1}
  if(k==='shift')keys.shift=1
- if(k===' '){e.preventDefault();pause.click()}
+ if(k===' '&&!e.repeat){e.preventDefault();pause.click()}
 }
-onkeyup=e=>keys[e.key.toLowerCase()]=0;onblur=()=>keys={}
+onkeyup=e=>{let k=e.key.toLowerCase();keys[({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'})[k]||k]=0};onblur=()=>{keys={};points.clear();pose.fill(0,3)}
 let points=new Map()
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{if(mode!==3&&mode!==6)orbit(false);flight=null;canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY])}
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>points.delete(e.pointerId)
-function zoom(f){if(mode===4){pose[1]=Math.max(2,Math.min(1300,pose[1]*f));return}state[2]=Math.max(28,Math.min(1790,state[2]*f))}
+function zoom(f){if(mode===3||mode===6){scrub(+meter.value+Math.log(f)*.12);return}if(mode===4){locked=false;pose[1]=Math.max(2,Math.min(1300,pose[1]*f));return}state[2]=Math.max(28,Math.min(1790,state[2]*f))}
 canvas.onwheel=e=>{flight=null;zoom(Math.exp(e.deltaY*.001))}
 canvas.onpointermove=e=>{
  let p=points.get(e.pointerId);if(!p)return
@@ -511,19 +727,19 @@ function startTour(x,z,n){
  if(mode<3||mode===5)[X,Z]=state
  let path=route(X,Z,x,z)
  if(!path){$('routeMsg').textContent='No connected road near one of these points. Try Fly to pin.';return}
- box.close();select(6,n);tour=path;rate=1;follow=true;$('speed').textContent='1×';$('speed').hidden=false
+ box.close();navigate(()=>{select(6,n);tour=path;rate=1;follow=true;$('speed').textContent='1×';$('speed').hidden=false
  $('routeBar').hidden=false;hint.textContent='Follow the mapped roads · Drag to look · Double tap to face forward'
- drawTrack();orbit(true)
+ drawTrack();orbit(true)})
 }
 function tourFrame(dt){
- if(auto)tour.d=Math.min(tour.len,tour.d+dt*24*rate)
+ if(auto)tour.d=Math.max(0,Math.min(tour.len,tour.d+dir*dt*24*rate))
  let t=tour.d/tour.len,at=tour.curve.getPointAt(t),ahead=tour.curve.getPointAt(Math.min(1,t+34/tour.len)),behind=tour.curve.getPointAt(Math.max(0,t-16/tour.len))
- let angle=Math.atan2(ahead.x-behind.x,behind.z-ahead.z)
- if(tour.d<3){yaw=angle;pitch=-.36}
+ let angle=Math.atan2(ahead.x-behind.x,behind.z-ahead.z)+(dir<0?Math.PI:0)
+ if((tour.d<3&&dir>0&&follow)||(!dt&&follow&&!restoring)){yaw=angle;pitch=-.36}
  if(follow){yaw+=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw))*(1-Math.exp(-dt*5));pitch+=(-.36-pitch)*dt*4}
  let [cx,cz]=local(at.x,at.z);let lift=1-E.tapi_ease((Math.max(Math.abs(cx),Math.abs(cz)-155)-35)/170);cam.position.set(at.x,32+29*lift,at.z);cam.rotation.set(pitch,-yaw,0,'YXZ')
- $('meter').value=t;$('remaining').textContent=Math.round(tour.len-tour.d)+' m remaining'
- if(t>=1){orbit(false);pause.textContent='Replay'}
+ $('meter').value=t;$('remaining').textContent=Math.round(dir>0?tour.len-tour.d:tour.d)+' m remaining'
+ if((dir>0&&t>=1)||(dir<0&&t<=0)){orbit(false);pause.textContent='Replay'}
 }
 const radar=$('radar'),ctx=radar.getContext('2d'),under=document.createElement('canvas'),u=under.getContext('2d')
 under.width=under.height=2400
@@ -563,7 +779,7 @@ canvas.ondblclick=()=>{follow=true}
 function visit(x,z,name){
  if(!inside(x,z)){$('routeMsg').textContent='Choose a location inside the square.';return}
  if(byRoad)return startTour(x,z,name)
- box.close();go(x,z,name)
+ box.close();navigate(()=>go(x,z,name))
 }
 
 places.unshift(['Cable Bridge',0,0,'Tapi River'],['Adajan',-697,-891,'District'],['Athwa',755,88,'District'])
@@ -592,31 +808,46 @@ function camera(dt){
  if(mode===6)return tourFrame(dt)
  if(mode===4||mode===3){
  if(mode===4){
- E.tapi_move(pp,6,(keys.w||0)-(keys.s||0),(keys.d||0)-(keys.a||0),(keys.e||0)-(keys.q||0),yaw,boost||keys.shift?95:pose[1]>24?34:6,dt)
- pose[0]=Math.max(-6820,Math.min(9060,pose[0]));pose[2]=Math.max(-7320,Math.min(8550,pose[2]));pose[1]=Math.max(floor(pose[0],pose[2]),Math.min(1450,pose[1]))
- cam.position.fromArray(pose)
+ walkStep(dt)
  }else{
- if(auto)ride+=dt*12.2
- if(ride>=483){ride=483;orbit(false);pause.textContent='Replay ride'}
- cam.position.copy(v(5.55,level(ride)+2.4,ride))}
+ if(follow&&!restoring){
+ let target=Math.PI-theta+(dir<0?Math.PI:0)
+ yaw+=Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw))*(1-Math.exp(-dt*6))
+ }
+ if(auto)ride=Math.max(-367,Math.min(483,ride+dir*dt*12.2*rate))
+ meter.value=(ride+367)/850
+ $('remaining').textContent=Math.round(dir>0?483-ride:ride+367)+' m remaining'
+ if((dir>0&&ride>=483)||(dir<0&&ride<=-367)){orbit(false);pause.textContent='Replay ride'}
+  cam.position.copy(v(5.55,level(ride)+2.4,ride))}
  cam.rotation.set(pitch,-yaw,0,'YXZ')
  }else{
  if(flight){
  flight.t+=dt*.63;let t=E.tapi_ease(flight.t)
- state=flight.from.map((f,i)=>f+(flight.to[i]-f)*t);if(t>=1)flight=null
+ state=flight.from.map((f,i)=>f+(flight.to[i]-f)*t)
+ state[2]+=Math.sin(t*Math.PI)*Math.min(650,Math.hypot(flight.to[0]-flight.from[0],flight.to[1]-flight.from[1])*.21);if(t>=1)flight=null
  }else if(auto)state[3]+=dt*.036
  state[0]=Math.max(-6820,Math.min(9060,state[0]));state[1]=Math.max(-7320,Math.min(8550,state[1]))
  let [x,z,r,a,p]=state;E.tapi_orbit(pp,3,r,a,p)
  cam.position.set(x+pose[0],14+pose[1],z+pose[2]);cam.lookAt(x,14,z)
  }
 }
-pause.addEventListener('click',()=>{if(mode===3&&ride>=483)choose(3);if(mode===6&&tour.d>=tour.len){tour.d=0;follow=true;orbit(true)}})
-let last=performance.now(),frames=0
+slot=0;stack.push(capture());controls()
+try{history.replaceState({surat:0},'',location.pathname+location.search)}catch{}
+let last=performance.now(),frames=0,slow=0,fastFrames=0
+function quality(dt){
+ if(dt>.039){slow++;fastFrames=0}else if(dt<.021){fastFrames++;slow=0}else{slow=0;fastFrames=0}
+ if(slow>26||fastFrames>215){
+ let cap=Math.min(innerWidth<768?1.28:1.35,devicePixelRatio)
+ let q=Math.min(cap,Math.max(.72,gl.getPixelRatio()+(slow>26?-.15:.08)))
+ if(Math.abs(q-gl.getPixelRatio())>.01)gl.setPixelRatio(q)
+ slow=fastFrames=0
+ }
+}
 function frame(now){
  let dt=Math.max(.001,Math.min(.1,(now-last)/1000));last=now
  if(box.open){requestAnimationFrame(frame);return}
- time.value+=dt;camera(dt);stream();vehicles(dt)
- let p=cam.position;dome.position.copy(p);sun.position.set(p.x-180,127,p.z+100);sun.target.position.set(p.x,0,p.z);gl.shadowMap.needsUpdate=frames%4===0||mode===3||mode===4||mode===6||!!flight
+ quality(dt);time.value+=dt;camera(dt);stream();vehicles(dt)
+ let p=cam.position;dome.position.copy(p);sun.position.set(p.x+115,phase===0?68:164,p.z-180);sun.target.position.set(p.x,0,p.z);gl.shadowMap.needsUpdate=frames%(mode===4||mode===3||mode===6?2:4)===0||!!flight
  for(let [b,r] of chunks)b.visible=b.boundingSphere.center.distanceTo(p)<r+420
  scene.fog.density=.00091/(1+p.y*.00074)
  $('coords').textContent=coords(p.x,p.z)+'  ·  '+Math.round(p.y)+' m'
