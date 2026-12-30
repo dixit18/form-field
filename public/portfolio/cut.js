@@ -36,7 +36,8 @@
  }
  shape(8)
  let yaw=.24,pitch=.37,drag=null,last=0,raf=0,visible=false
- const still=()=>document.documentElement.classList.contains('quiet')
+ const motion=matchMedia("(prefers-reduced-motion: reduce)")
+ const still=()=>motion.matches
  function render(){
    const rot=[Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch)]
    const pts=vertices.map(p=>[0,1,2].map(axis=>cut_vertex(...p,...rot,axis)))
@@ -79,7 +80,7 @@
  document.querySelectorAll('#tools details').forEach((el,i)=>el.addEventListener('toggle',()=>{
    if(el.open){shape([8,6,10,5,12,9,7][i]);render()}
  }))
- new MutationObserver(resume).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
+ motion.addEventListener("change",resume)
  document.addEventListener('visibilitychange',resume)
  render()
  canvas.previousElementSibling.hidden=true;canvas.hidden=false

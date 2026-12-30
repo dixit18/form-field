@@ -126,11 +126,13 @@ function frame(now){
   if(late>=7){quality=Math.max(.38,quality-.12);late=0}
   if(fast>=90){quality=Math.min(1,quality+.08);fast=0}
  }
+ if(still){strength=0;tx=0;ty=0}
  let t=still?0:(now-first)*.001,f=still?1:1-Math.exp(-dt*17)
  strength+=(pressed-strength)*f;scroll+=(scrollY-scroll)*f;tx+=(aimX-tx)*f;ty+=(aimY-ty)*f
  let progress=scroll/H,end=clamp((contact-scroll)/H),m=ease(Math.min(clamp(progress*1.18),end)),s=still?0:1-ease(clamp(t/.99))
  const S=Math.min(w*(mobile?2.02:1.07),H*(mobile?1.14:1.12))*(1-.24*(1-end))
  let F=H*(mobile?.46:.45)-H*.112*(1-end)
+ if(still){s=0;m=m>.5?1:0}
  let X=w/2,Y=H*.48,R=Math.min(w*.42,H*.48)
  for(let [x,y] of sceneCenters){
  let distance=y-scroll-H*.5,k=ease(clamp(1-Math.abs(distance)/H))
