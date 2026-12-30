@@ -6,8 +6,8 @@ html.boot body>:not(#cover),html.boot body>:not(#cover) *{visibility:hidden!impo
 #cover small{display:block;text-align:center;margin-top:22px;font:12px monospace;letter-spacing:.08em}
 </style><script>document.documentElement.classList.add('boot');window.unveil=function(){const cover=document.getElementById('cover');document.documentElement.classList.remove('boot');if(cover)cover.remove()};window.guard=setTimeout(unveil,6000)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Selected work · Dixit Parmar — Software Engineer, Surat</title>
-<meta name="description" content="Four objects, four software projects by Dixit Parmar. Desktop automation, team tools, analytics and digital signatures."><link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="objects/ring00.webp" as="image"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="studio.css"></head><body><div id="cover" role="status" aria-label="Loading Dixit Parmar’s portfolio"><div aria-hidden="true"><pre>          ###            
+<meta name="description" content="Four objects, four software projects by Dixit Parmar. Desktop automation, team tools, analytics and digital signatures."><link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="exhibit.css"></head><body><div id="cover" role="status" aria-label="Loading Dixit Parmar’s portfolio"><div aria-hidden="true"><pre>          ###            
           ### #########  
     ######### ########## 
   ########### ###    ####
@@ -19,19 +19,13 @@ html.boot body>:not(#cover),html.boot body>:not(#cover) *{visibility:hidden!impo
               ###        
               ###        </pre><small>loading...</small></div></div><noscript><style>#cover{display:none}</style></noscript>
 <header><a class="brand" href="./" aria-label="Dixit Parmar home"><svg viewBox="0 0 58 42" fill="currentColor"><path fill-rule="evenodd" d="M20 0h8v32H14a14 14 0 110-28h6zm0 12h-6a6 6 0 100 12h6zM31 4h13a14 14 0 110 28h-5v10h-8zm8 8v12h5a6 6 0 100-12z"/></svg>Dixit Parmar</a>
-<nav><button id="about">About</button><a href="./">Home</a><button class="talk" id="contact">Say hello</button></nav></header>
-<main>
-<h1>Selected <em>work.</em></h1>
-<nav class="index" aria-label="Project index"><a href="#ring">Jewellery</a><a href="#watch">Clockbook</a><a href="#count">Metricwise</a><a href="#stamp">DovalidSign</a></nav>
-<div id="list"></div>
-</main>
-<template><figure>
-<div class="shade"></div>
-<button class="object"><span class="imprint">Approved</span>
-<span class="model"><img class="art" alt="" draggable="false">
-<svg id="hands" viewBox="0 0 1000 1000" aria-hidden="true"><g transform="matrix(.966 .236 -.26 .901 485 529)"><path id="hour" d="M-8 29V-136L0-165 8-136V29Z"/><path id="minute" d="M-5 35V-207L0-237 5-207V35Z"/><path id="second" stroke="#bc260e" stroke-width="4" d="M0 61V-272"/><circle r="16" fill="#9e621e"/><circle r="8" fill="#d52d0c"/></g></svg></span></button>
-<figcaption class="hint"></figcaption>
-</figure></template>
-<footer><div><h2>What would you <em>automate?</em></h2><a href="./#tools" style="margin-right:24px">My toolkit ↗︎</a><button class="talk" id="connect">Say hello</button></div></footer>
-<dialog aria-labelledby="subtitle"><div class="top"><span>Dixit Parmar</span><form method="dialog"><button aria-label="Close">×</button></form></div><article></article></dialog>
-<script src="gsap.min.js"></script><script src="app.js"></script><script src="ready.js"></script><script src="studio.js"></script></body></html>
+<nav><a href="./">Home</a><button id="menu">Index <span>☰</span></button><a class="contact" href="./#contact">Say hello <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2H14V13" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></a></nav></header>
+<main id="gallery"><h1 class="sr">Selected work by Dixit Parmar</h1>
+<div id="lens"><div id="wash"></div><div class="etch"></div><div id="display"></div>
+<button id="stage" aria-label="Rotate model by dragging or using the arrow keys. Tap to interact."></button>
+<div id="controls"><span class="hint">Drag to rotate</span><button id="act"></button></div>
+<footer><div><div id="kind"></div><p id="result"></p></div><a id="study" href="#case">Inside the build <span><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2H14V13" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span></a></footer>
+<div class="rail"></div><a class="scroll" href="#watch">Scroll ↓</a><div class="line"></div></div>
+<div id="marks"></div></main>
+<dialog><form method="dialog"><button aria-label="Close">×</button></form><article></article></dialog>
+<script src="exhibit.js"></script><script src="ready.js"></script><script defer src="viewer.js"></script></body></html>
