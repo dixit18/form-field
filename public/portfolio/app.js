@@ -24,12 +24,7 @@ const scenes=[
 const dlg=$('dialog')
 let still=matchMedia('(prefers-reduced-motion: reduce)').matches
 const url=(id,i=0)=>'objects/'+id+String(i).padStart(2,'0')+'.webp'
-function play(){
- $('#motion').textContent=still?'Play motion':'Pause motion'
- $('#motion').setAttribute('aria-pressed',String(!still))
-}
-play()
-$('#motion').onclick=()=>{still=!still;play()}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>still=e.matches)
 const headlines=['Jewellery <em>in motion.</em>','Clock<em>book.</em>','Metricwise <em>AI.</em>','Dovalid<em>Sign.</em>']
 const descriptions=[
 'I built two desktop apps to swap 3D ring parts, queue renders and deliver the finished videos. The team completed the batch in one month. The manual estimate was six to seven months.',
