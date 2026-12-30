@@ -1,0 +1,1 @@
+Package { name: "cut", ffi: Ffi { symbols: ["cut_*"] } }

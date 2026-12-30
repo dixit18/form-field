@@ -1,0 +1,23 @@
+namespace cut
+@export("cut_vertex")
+pub fn vertex(x: f64, y: f64, z: f64, c: f64, s: f64, a: f64, b: f64, axis: i32) -> f64 {
+    let u = x*c + z*s
+    let w = z*c - x*s
+    let v = y*a - w*b
+    let d = y*b + w*a
+    let k = 5.0 / (5.0 - d)
+    if axis == 0 { u*k } else if axis == 1 { v*k } else { d }
+}
+
+@export("cut_light")
+pub fn light(x: f64, y: f64, z: f64, c: f64, s: f64, a: f64, b: f64) -> f64 {
+    let u = x*c + z*s
+    let w = z*c - x*s
+    let v = y*a - w*b
+    let d = y*b + w*a
+    let side = u*0.48 + v*0.64 + d*0.60
+    let glint = v*0.36 - u*0.40 + d*0.84
+    let rim = 1.0 - d*d
+    let spec = glint*glint*glint*glint
+    0.10 + 0.61*side*side + 0.20*rim*rim + 0.94*spec*spec*spec*spec
+}
