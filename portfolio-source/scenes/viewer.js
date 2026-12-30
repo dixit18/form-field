@@ -46,7 +46,7 @@ function studio(scene){
   let pm=new T.PMREMGenerator(render)
   light=pm.fromEquirectangular(texture).texture;pm.dispose();texture.dispose()
  }
- scene.environment=light;scene.environmentIntensity=$('#gallery')?1.09:.49
+ scene.environment=light;scene.environmentIntensity=.57
 }
 async function load(name){
  let {scene}=await loader.loadAsync(name+'.glb?v=finish2')
@@ -78,25 +78,28 @@ async function load(name){
  })
  return scene
 }
-if(!$('#gallery'))home()
-else gallery()
+home()
 function home(){
  const size=innerWidth<700?720:900
  render.setSize(size,size*680/900,false)
  const tasks=[]
  const watch=new IntersectionObserver(entries=>entries.forEach(e=>{e.target.active=e.isIntersecting;run()}))
  const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.42,.36,6.38,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
- const targets=[...document.querySelectorAll('.stage img')]
+ configs.push(['ring',-.49,.745,4.32,'Separate the setting'],['watch',-.36,.16,4.98,'Change the handoff'],['count',-.52,.39,4.99,'Retry frames'],['sign',-.27,.14,4.79,'Preview a signature'])
+ const targets=[...document.querySelectorAll('.stage img'),...document.querySelectorAll('.workmodel img')]
  const near=new IntersectionObserver(entries=>entries.forEach(e=>{
   if(!e.isIntersecting)return
   near.unobserve(e.target);mount(targets.indexOf(e.target),e.target).catch(console.warn)
- }),{rootMargin:'500px'})
+ }),{rootMargin:'340px'})
  targets.forEach(img=>near.observe(img))
  async function mount(i,img){
  const [name,yaw,pitch,width,label]=configs[i]
  const model=await load(name),scene=new T.Scene(),root=group(scene),rig=group(root)
  rig.add(model);studio(scene)
  const get=n=>model.getObjectByName(n),jet=get('jet')
+ const job=window.job
+ let split=job.split,ratio=job.bad.size/job.amount
+ if(i>=4)scene.environmentIntensity=1.09
  function animate(t,k){
   if(!i){
    get('head').rotation.y=.28*sin(t*1.6);get('scarf').rotation.x=.12*sin(t*4)
@@ -105,9 +108,33 @@ function home(){
    get('valley').scale.y=.13+.87*k;jet.position.x=sin(t*.79)*1.03;jet.position.y=1.63+.18*sin(t*1.58);jet.rotation.z=.27*cos(t*.79)
   }else if(i===2){
    let h=get('knight');h.position.set(-.7+1.4*k,.8*sin(pi*k),.7*k);h.rotation.z=sin(2*pi*k)*.12
-  }else{
+  }else if(i===3){
    for(let j=0;j<4;j++)get('car'+j).position.x=((t*.57+j*1.1)%4-2)*(j%2?-1:1)
    get('city').rotation.y=k*pi
+  }else if(i===4){
+   const stone=get('stone')
+   get('crown').position.y=1.37+k*.42;stone.position.y=k*.25
+   const tint=gl?stone.material.uniforms.body.value:stone.material.color
+   tint.setHex([0x17e8aa,0x277bff,0xf9255a][job.stone])
+   model.rotation.z=-.36+.055*sin(t)
+   model.position.y=.06-k*.31+.046*sin(1.55*t)
+  }else if(i===5){
+   get('hand0').rotation.z=-(8+split)*pi/6
+   get('hand1').rotation.z=-split*2*pi
+   get('hand2').rotation.z=-2.55-t*pi/30
+   model.position.y=-.25
+   model.rotation.z=.115
+  }else if(i===6){
+   for(let j=0;j<21;j++){
+    let q=j%7,r=Math.floor(j/7)
+    get('bar'+j).scale.y=.48+.16*q+.43-.28*r+.06*sin(t*2+j)-ratio*(j%2===0?.52:.14)
+   }
+  }else{
+   for(let j=0;j<3;j++)get('doc'+j).rotation.z=(2-j)*(.17-.146*k)
+   get('seal').scale.setScalar(.001+.999*Math.max(0,(k-.7)/.3))
+   get('ink').visible=k>.03
+   get('ink').geometry.setDrawRange(0,Math.floor(k*1152/3)*3)
+   get('pen').position.set(-.68+k*.9+.074*sin(k*34.65),-.67+.16*sin(k*27.72)*Math.exp(-k*1.88),.21)
   }
  }
  scene.add(new T.HemisphereLight(0xfffffc,0x98adf0,1.02))
@@ -123,8 +150,10 @@ function home(){
  let angle=yaw,aim=yaw,tilt=pitch,look=pitch,drag=null,k=i===1?1:0,goal=k,t=0,old=0
  updateTip()
  function act(){
+   if(i===5){const a=$('#transfer');a.value=job.split%7+1;a.dispatchEvent(new Event('input'));return}
+   if(i===6){$('#redo').click();return}
    if(!i){if(reduced.matches)aim+=pi/2;else {goal=Math.floor(k)+1;aim=yaw;look=pitch}}else goal=1-goal
-   updateTip();run()
+   if(i===4)button.setAttribute('aria-pressed',String(!!goal));updateTip();run()
  }
  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,aim,look]}
  button.onpointermove=e=>{
@@ -143,6 +172,7 @@ function home(){
   let dt=Math.min((now-old)*.001,.05);old=now
   if(!reduced.matches)t+=dt
   const f=reduced.matches?1:1-Math.exp(-dt*15)
+  split+=(job.split-split)*f;ratio+=(job.bad.size*8/job.amount-ratio)*f
   angle+=(aim-angle)*f;tilt+=(look-tilt)*f
   k+=Math.sign(goal-k)*Math.min(Math.abs(goal-k),reduced.matches?100:dt*(i===0?.92:1.44))
   const a=Math.floor(k),b=k-a,phase=a+b*b*(3-2*b)
@@ -150,13 +180,19 @@ function home(){
   const rect=button.getBoundingClientRect(),scroll=reduced.matches?0:(rect.top+rect.height/2-innerHeight/2)/innerHeight
   root.rotation.x=tilt+.12*scroll;rig.rotation.y=angle+.25*scroll+.042*sin(t)
   root.position.y=i===0?-.13:i===1?-.36:i===2?.23:0
+  if(i>=4){
+   root.rotation.x=tilt+.09*scroll
+   rig.rotation.y=angle+.44*scroll+.16*sin(t*.57)
+  }
   const spin=i===0?Math.abs(sin(phase*pi)):0
-  const extra=Math.max(0,Math.abs(tilt)-.39)
+  const extra=Math.max(0,Math.abs(tilt)-(i>=4?.83:.39))
   const sideways=i===0?Math.abs(sin(angle)):0
   root.scale.setScalar((1-.21*spin)/(1+.39*extra+.16*sideways))
   render.render(scene,camera)
   ctx.clearRect(0,0,900,680);ctx.drawImage(render.domElement,0,0,900,680)
  }
+ if(i===7)window.addEventListener('jobchange',()=>{goal=+job.signed})
+ if(i>=4)button.dataset.model=name
  button.append(canvas,tip);img.replaceWith(button);watch.observe(button);draw.button=button;tasks.push(draw)
 }
 let raf=0
@@ -164,90 +200,5 @@ function run(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
 function frame(now){raf=0;for(const draw of tasks)draw(now);if(!reduced.matches&&tasks.some(draw=>draw.button.active))run()}
 document.addEventListener('visibilitychange',run)
 reduced.addEventListener('change',run)
-}
-function gallery(){
- const stage=$('#stage'),data=window.showcase,scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.01,50),rig=group(scene)
- let size=Math.min(1060,Math.round(stage.clientWidth*Math.min(devicePixelRatio,1.8)))
- render.setSize(size,size,false)
- stage.append(render.domElement)
- if(!gl)render.domElement.style.objectFit='contain'
- camera.position.z=7.42;camera.aspect=gl?1:720/544;camera.updateProjectionMatrix()
- if(!gl)camera.position.z=6.25
- studio(scene)
- scene.add(new T.HemisphereLight(0xfff9ee,0x799cdc,.58))
- keylight(scene,0xfff1d8,1.4)
- add(scene,new T.DirectionalLight(0xb1caff,2.6),4,2,-4)
- const models=[],promises=[],poses=[[.745,-.49,-.39],[.16,-.36,.115],[.39,-.52,.015],[.14,-.27,-.15]],names=['ring','watch','count','sign']
- function preload(i){
-  if(i<0||i>3||promises[i])return
-  promises[i]=load(names[i]).then(obj=>{
-   obj.visible=false;models[i]=obj;rig.add(obj);wake()
-  }).catch(e=>{console.warn(e);promises[i]=null})
- }
- let time=0,prev=0,raf=0,drag,theta=0,phi=0,x=0,y=0,k=0,id=-1,hover=0
- function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
- function draw(now){
-  raf=0
-  if(document.hidden||$('dialog').open)return
-  const i=data.current,dist=data.progress-i,still=reduced.matches
-  if(id!==i){
-   id=i;x=y=phi=theta=hover=0;k=data.states[i];drag=null;preload(i)
-  }
-  if(Math.abs(dist)>.03)preload(i+Math.sign(dist))
-  if(!models[i]){render.domElement.style.opacity=0;return}
-  if(!still&&!gl&&now-prev<36){wake();return}
-  let dt=Math.min(.06,(now-prev)*.001);prev=now
-  let f=still?1:1-Math.exp(-dt*13)
-  if(!still)time+=dt
-  theta+=(x+hover-theta)*f;phi+=(y-phi)*f;k+=(data.states[i]-k)*f
-  for(let m of models)if(m)m.visible=m===models[i]
-  let obj=models[i],get=n=>obj.getObjectByName(n)
-  let [pitch,yaw,roll]=poses[i],d=still?0:dist*.56
-  rig.rotation.set(pitch+phi+.045*sin(time*.81),yaw+theta+.24*sin(time*.57)+d*2.3,roll+.042*sin(time*.88)+d*.4,'YXZ')
-  rig.position.y=(i===1?-.22:0)+.043*sin(time*1.45)+d*.38
-  rig.scale.setScalar(([.90,.81,.735,.84][i]-.05*k)*(1-.72*Math.pow(2*Math.abs(d),3)))
-  render.domElement.style.opacity=1-Math.pow(2*Math.abs(d),4)
-  if(!i){
-   get('crown').position.y=1.37+k*.42
-   let stone=get('stone');stone.position.y=k*.25
-   let tint=gl?stone.material.uniforms.body.value:stone.material.color
-   tint.setHex([0x17e8aa,0x277bff,0xf9255a][data.stone])
-   rig.position.y-=k*.3
-  }else if(i===1){
-   get('hand0').rotation.z=1.02-k*pi/6-time/6875
-   get('hand1').rotation.z=-1.03-k*2*pi-time/573
-   get('hand2').rotation.z=-2.55-time*pi/30
-  }else if(i===2){
-   for(let j=0;j<21;j++){
-    let q=j%7,r=Math.floor(j/7)
-    get('bar'+j).scale.y=.48+(.185*q+.23*sin(j*5))*(1-k)+(.17*(6-q)+.35*cos(j*1.3))*k+.48-.29*r+.065*sin(time*2+j)
-   }
-  }else{
-   for(let j=0;j<3;j++)get('doc'+j).rotation.z=(2-j)*(.17-.146*k)
-   get('seal').scale.setScalar(.001+.999*Math.max(0,(k-.7)/.3))
-   get('ink').visible=k>.03
-   get('ink').geometry.setDrawRange(0,Math.floor(k*1152/3)*3)
-   get('pen').position.set(-.68+k*.9+.074*sin(k*34.65),-.67+.16*sin(k*27.72)*Math.exp(-k*1.88),.21)
-  }
-  render.render(scene,camera)
-  if(!still)wake()
- }
- stage.onpointerdown=e=>{
-  drag=[e.clientX,e.clientY,x,y];stage.setPointerCapture(e.pointerId);hover=0
- }
- stage.onpointermove=e=>{
-  if(drag){
-   x=drag[2]+(e.clientX-drag[0])*6/stage.clientWidth
-   y=Math.min(.95,Math.max(-1.18,drag[3]+(e.clientY-drag[1])*.007))
-  }else if(e.pointerType==='mouse'&&!reduced.matches)hover=(e.offsetX/stage.clientWidth-.5)*.65
-  wake()
- }
- stage.onpointerleave=()=>{hover=0;wake()}
- stage.onpointerup=e=>{if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<7)$('#act').click();drag=null}
- stage.onpointercancel=()=>drag=null
- stage.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();x+=e.key==='ArrowRight'?.31:e.key==='ArrowLeft'?-.31:0;y+=e.key==='ArrowDown'?.18:e.key==='ArrowUp'?-.18:0;wake()}}
- addEventListener('modelchange',wake);document.addEventListener('visibilitychange',wake);$('dialog').addEventListener('close',wake)
- reduced.addEventListener('change',wake)
- wake()
- setTimeout(()=>[0,1,2,3].forEach(preload),1500)
+window.addEventListener('jobchange',run)
 }

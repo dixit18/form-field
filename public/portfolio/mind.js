@@ -24,14 +24,14 @@ function measure(){
  canvas.width=w*dpr;canvas.height=h*dpr
  if(gl)gl.viewport(0,0,canvas.width,canvas.height)
  contact=$('#contact').offsetTop
- sceneCenters=[...document.querySelectorAll('.stage,#jewel')].map(el=>{let r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+scrollY+r.height*.46]})
+ sceneCenters=[...document.querySelectorAll('.stage,.workmodel,#jewel')].filter(el=>el.offsetWidth).map(el=>{let r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+scrollY+r.height*.46,el.dataset.model,r.width]})
  wake()
 }
 function setup(){
  if(gl){
  program=gl.createProgram()
  for(let [type,source] of [[gl.VERTEX_SHADER,`#version 300 es
- in vec4 face;in vec4 seed;uniform float power;uniform vec4 dims,phase,mouse,focus;out vec4 col;
+ in vec4 face;in vec4 seed;uniform float power;uniform vec3 shift;uniform vec4 dims,phase,mouse,focus;out vec4 col;
  void main(){
  float t=phase.x,blend=phase.y,scatter=phase.z;
  vec2 size=dims.xy;
@@ -40,6 +40,15 @@ function setup(){
  vec2 path=vec2(cos(a)*r,(z*.33+seed.z*.19));
  path.y+=path.x*.21*sin(t*.17+phase.w);
  vec2 spiral=focus.xy+path*focus.z/(1.-z*.28);
+ if(shift.x>0.001){
+  float u=seed.x/6.283;
+  float angle=6.283*u+phase.w*.33+t*.039;
+  float radius=(.96+.05*seed.z+.05*sin(5.*angle+seed.y*3.+t));
+  vec2 orbit=vec2(cos(angle),sin(angle))*radius;
+  float line=fract(seed.y*13.);
+  vec2 wave=vec2((u-.5)*4.,.34*sin(11.*u+line*1.4+t*.45)+.115*seed.z+.14*line);
+  spiral=mix(spiral,focus.xy+focus.z*mix(orbit,wave,shift.y),shift.x);
+ }
  vec2 head=face.xy;
  head+=vec2(mouse.z,mouse.w)*face.z*.066;
  head+=.0018*vec2(sin(t+seed.x),cos(t*1.3+seed.y*12.));
@@ -52,6 +61,8 @@ function setup(){
  float lum=face.w;
  float fade=mix(1.-scatter*.7,.14+.38*max(0.,z),blend);
  vec3 cobalt=mix(vec3(.035,.16,.69),vec3(.62,.83,1.),smoothstep(.03,.83,lum));
+ cobalt=mix(cobalt,mix(vec3(.14,.51,1.),vec3(.67,.87,1.),seed.y*.72),shift.x*.6);
+ fade*=1.-.46*shift.x;
  col=vec4(cobalt,fade*(.28+.72*lum)*(.77+.22*sin(t*1.5+seed.x*21.)));
  float dotSize=mix(clamp(dims.z/430.,1.15,2.65)*(.76+.57*lum),.68+max(0.,z)*1.06,blend);
  if(seed.w>0.){
@@ -134,12 +145,14 @@ function frame(now){
  let F=H*(mobile?.46:.45)-H*.112*(1-end)
  if(still){s=0;m=m>.5?1:0}
  let X=w/2,Y=H*.48,R=Math.min(w*.42,H*.48)
- for(let [x,y] of sceneCenters){
+ let weight=0,wave=0
+ for(let [x,y,kind,width] of sceneCenters){
  let distance=y-scroll-H*.5,k=ease(clamp(1-Math.abs(distance)/H))
- X+=(x-X)*k;Y+=(y-scroll-Y)*k;R+=((mobile?w*.38:w*.22)-R)*k
+ X+=(x-X)*k;Y+=(y-scroll-Y)*k;R+=((kind?width*.39:mobile?w*.38:w*.22)-R)*k
+ if(kind&&k>weight){weight=k;wave=kind==='watch'||kind==='count'?1:0}
  }
  if(gl){
- gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(gl.getUniformLocation(program,"power"),strength)
+ gl.uniform3f(gl.getUniformLocation(program,'shift'),weight,wave,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(gl.getUniformLocation(program,"power"),strength)
  gl.uniform4f(gl.getUniformLocation(program,'dims'),w,h,S,dpr/Math.sqrt(quality))
  gl.uniform4f(gl.getUniformLocation(program,'phase'),t,m,s,progress)
  gl.uniform4f(gl.getUniformLocation(program,'mouse'),px,py,tx,ty)
