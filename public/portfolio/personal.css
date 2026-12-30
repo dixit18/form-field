@@ -56,3 +56,22 @@ h3{margin:0;font-weight:530;letter-spacing:-.05em}
  @keyframes floatIn{from{transform:translateY(24px) rotate(-12deg) scale(.8);opacity:0}}
  @keyframes readIn{from{transform:translateY(-7px);opacity:0}}
 }
+:root{--bar:clamp(74px,9svh,94px)}
+header{height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) var(--edge) 0;background:#04060e;box-shadow:0 1px 0 #a6c5ff1a;pointer-events:auto;z-index:50}
+header a{min-height:44px;display:inline-flex;align-items:center;gap:5px}
+main :is(button,a,summary,[tabindex]){scroll-margin-top:calc(var(--bar) + env(safe-area-inset-top) + 12px)}
+.entry{scroll-margin-top:calc(var(--bar) + 12px)}
+.links{flex-wrap:wrap;gap:0 clamp(14px,4vw,28px)}
+#contact{padding-bottom:max(5svh,env(safe-area-inset-bottom),20px);background:linear-gradient(transparent 43%,#04060ee8 73%)}
+#contact h2{font-size:clamp(46px,7vw,106px);margin:0 0 10px}
+#contact p{margin:0 auto 14px}
+.mailrow,.social,.social a,#copyEmail{display:flex;align-items:center;justify-content:center}
+.mailrow{position:relative;gap:9px;margin:0 auto 19px}
+#email{font-size:clamp(17px,4.9vw,30px);letter-spacing:-.035em;border-bottom:1px solid #749eff95;line-height:1.85;user-select:text}
+#copyEmail{border-radius:50%;height:44px;width:44px;color:#bbd0ff;background:#19284a}
+#copyEmail:hover{background:#2d4885;color:#fff}
+#copied{position:absolute;top:100%;color:#a6c5ff;font-size:13px}
+.social{gap:28px}.social a{min-height:44px;gap:6px;color:#c9d9ff}
+.social a:hover{color:white}
+@media(max-width:760px){:root{--bar:68px}header{padding-inline:6vw}#contact h2{font-size:12vw}}
+@media(max-height:520px){:root{--bar:54px}#contact{padding-top:70px;background:linear-gradient(transparent,#04060ef5 60%)}#contact h2{font-size:40px}#contact p{margin-bottom:4px}}
