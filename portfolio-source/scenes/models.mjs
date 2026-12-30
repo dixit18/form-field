@@ -58,6 +58,17 @@ function flight(p){
   tube(head,ink,[s*.28,.012,.34],[s*.36,.02,0],.014)
  }
  box(head,ink,0,.024,.35,.063,.024,.02)
+ for(let i=0;i<15;i++){
+  let x=(i-7)*.036
+  const lock=new T.CatmullRomCurve3([V(x,.216,.273),V(x+.02,.32,.27),V(x+.09,.431,.21),V(x+.102,.43,.1)])
+  mesh(head,i%3?0x322338:0x452e2b,new T.TubeGeometry(lock,9,.018,5,false))
+ }
+ for(let s of [-1,1]){
+  tube(head,gold,[s*.275,.05,.345],[s*.36,.07,.016],.011)
+  tube(head,ink,[s*.06,.136,.328],[s*.21,.157,.293],.019)
+  tube(pilot,0xf1b32a,[s*.146,.774,.214],[s*.156,.44,.23],.016)
+  for(let j=0;j<4;j++)tube(pilot,white,[s*.34,-.257,.93+j*.052],[s*.205,-.244,.93+j*.052],.011)
+ }
  ball(head,skin,0,-.07,.343,.05,.039,.049)
  mesh(head,ink,new T.TorusGeometry(.071,.009,6,16,1.65),0,-.09,.314).rotation.z=-2.41
  box(pilot,0xb2c3de,0,.298,.54,.83,.04,.49,.018)
@@ -105,6 +116,28 @@ function book(p){
   tube(world,i%2?navy:0x148e98,[x,.18,z],[x,.18+h,z],.19,0,7)
  }
  world.name='valley'
+ const sun=group(world,1.04,1.59,-.98)
+ mesh(sun,0xffa13b,new T.CylinderGeometry(.31,.31,.04,40)).rotation.x=pi/2
+ halo(sun,gold,.364,.012)
+ for(let j=0;j<28;j++){
+  const ray=group(sun);ray.rotation.z=j*pi/14
+  box(ray,gold,0,.438,0,.013,j%2?.085:.139,.018)
+ }
+ for(let side of [-1,1])for(let i=0;i<8;i++){
+  const x=side*(.39+i*.171),z=.35+.36*(.6+.48*sin(i*5.3)),h=.23+.13*cos(i*3)
+  tube(world,0x185769,[x,.12,z],[x,.12+h,z],.1,0,6)
+ }
+ for(let side of [-1,1]){
+   const c=group(world,side*1.36,1.32+side*.1,.012)
+   for(let j=0;j<3;j++)ball(c,white,(j-1)*.17,0,0,.178,j===1?.15:.089,.07)
+ }
+ const river=[]
+ for(let j=0;j<25;j++){
+  let a=j/25,b=(j+1)/25
+  function point(t,s){let x=.23*sin(t*9)+s*(.04+.11*t);return [x,.064+.112*Math.abs(x),.1+1.43*t]}
+  river.push(point(a,-1),point(a,1),point(b,1),point(b,1),point(b,-1),point(a,-1))
+ }
+ tri(world,0x329cdd,...river)
  for(let i=0;i<11;i++){
   let x=-1.7+i*.32,z=.36+sin(i*4)*.21,h=.31+.36*(.5+.5*sin(i*7.5))
   for(let j=1;j<=2;j++)tube(world,j===2?0x56baaa:0x208d88,[x,.18+h*j*.26,z],[x,.18+h*(1+j*.17),z],.19-j*.033,0,7)
@@ -118,9 +151,17 @@ function book(p){
 }
 function chess(p){
  const board=group(p,0,-.96,0)
- box(board,navy,0,-.16,0,3.61,.24,3.61,.08)
- box(board,gold,0,-.086,0,3.59,.036,3.59)
+ box(board,0x111226,0,-.16,0,3.61,.24,3.61,.08)
+ box(board,gold,0,-.15,0,3.621,.024,3.621)
  for(let i=0;i<5;i++)for(let j=0;j<5;j++)box(board,(i+j)%2?0x2847a3:white,(i-2)*.7,0,(j-2)*.7,.699,.078,.699,.012)
+ for(let [x,z] of [[1.4,-1.4],[0,-1.4],[-1.4,1.4],[1.4,-.7]]){
+  const pawn=group(board,x,.044,z)
+  const section=[[.22,0],[.239,.034],[.235,.068],[.205,.096],[.192,.12],[.118,.17],[.082,.29],[.083,.372],[.143,.392],[.155,.426],[.11,.444],[.087,.48]]
+  mesh(pawn,white,new T.LatheGeometry(section.map(([x,y])=>new T.Vector2(x,y)),26))
+  tube(pawn,gold,[0,.09,0],[0,.119,0],.217,.204,24)
+  ball(pawn,white,0,.559,0,.156)
+  tube(pawn,gold,[0,.41,0],[0,.426,0],.156,.154,24)
+ }
  const h=group(board)
  for(const [y,r,s,d,c] of [[.13,.56,.55,.16,navy],[.24,.56,.51,.065,gold],[.37,.49,.32,.25,blue],[.54,.42,.42,.09,gold]])tube(h,c,[0,y-d/2,0],[0,y+d/2,0],r,s,32)
  h.name='knight'
@@ -157,14 +198,30 @@ function chess(p){
 }
 function surat(p){
  const base=group(p,0,-.56,0)
+ for(let side of [-1,1]){
+  for(let i=0;i<8;i++){
+    let h=.61+.55*(.5+.5*cos(i*3.95)),x=side*(.98+i*.138)
+    box(base,0x111227,x,h*.5,-1.32,.129,h,.18)
+    box(base,gold,x,h,-1.32,.13,.02,.18)
+    if(i%3===0)tube(base,steel,[x,h,-1.32],[x,h+.21,-1.32],.01)
+  }
+  tube(base,white,[-2.14,.409,.38+.305*side],[2.14,.409,.38+.305*side],.012)
+ }
+ const boat=group(base,-.28,.084,1.17)
+ boat.rotation.y=-.36
+ box(boat,white,0,0,0,.42,.093,.16,.045)
+ box(boat,red,0,.053,0,.29,.052,.109,.02)
+ box(boat,navy,0,.108,0,.16,.069,.117,.026)
+ for(let s of [-1,1])tube(boat,white,[-.15,-.028,s*.077],[-.6,-.028,s*.19],.014,.004)
+ 
  box(base,navy,0,-.18,0,4.4,.36,3.1,.16)
  box(base,0x3395db,0,0,0,4.37,.09,3.06,.045)
  for(let s of [-1,1]){
-  box(base,0x8bc89c,s*1.68,.09,0,1,.18,3,.07)
+  box(base,0x629e73,s*1.68,.09,0,1,.18,3,.07)
   for(let i=0;i<6;i++){
    const x=s*(1.45+.43*(i%2)),z=-1.22+Math.floor(i/2)*.48,h=.45+.7*(.5+sin(i*8+s)*.5)
-   box(base,i%2?white:0x81a9e7,x,h/2+.17,z,.35,h,.37,.025)
-   for(let j=.31;j<h+.15;j+=.165)box(base,blue,x,j,z+.189,.262,.068,.01)
+   box(base,i%2?0x111227:0x81a9e7,x,h/2+.17,z,.35,h,.37,.025)
+   for(let j=.31;j<h+.15;j+=.22)box(base,steel,x,j,z+.189,.364,.012,.022)
   }
   for(let x of [1.42,1.91])for(let z of [.83,1.19]){
    tube(base,0x784223,[x*s,.16,z],[x*s,.48,z],.038)
@@ -209,7 +266,7 @@ function jewel(p,r,c){
 }
 function ring(p){
  const base=group(p,0,-.22,0)
- const band=halo(base,brass,1,.114,0,0,0,112);band.scale.z=1.42
+ const band=mesh(base,brass,new T.TorusGeometry(1,.114,28,132));band.scale.z=1.42
  for(let s of [-1,1]){
   halo(base,brass,1,.038,0,0,s*.135,96)
   for(let i=0;i<10;i++){
@@ -220,12 +277,30 @@ function ring(p){
   }
   for(let d of [-1,1])tube(base,brass,[s*.74,.69,d*.055],[s*.295,1.23,d*.23],.059,.041)
  }
+ for(let s of [-1,1])for(let side of [-1,1]){
+  let points=Array.from({length:15},(_,i)=>{
+   let a=i/14*pi
+   return V(s*(.29+.245*cos(a)),1.005+.097*sin(a)-.104*cos(a),side*.12)
+  })
+  mesh(base,brass,new T.TubeGeometry(new T.CatmullRomCurve3(points),18,.021,8,false))
+  for(let j=0;j<26;j++){
+   let a=.438+j*.044
+   mesh(base,brass,new T.SphereGeometry(.018,7,5),s*1.033*sin(a),1.033*cos(a),side*.154)
+  }
+ }
  const crown=group(base,0,1.37,0);crown.name='crown'
  jewel(crown,.51,gem).name='stone'
  for(let i=0;i<6;i++){
   let a=(i+.5)*pi/3,x=cos(a),z=sin(a)
   tube(crown,brass,[x*.19,-.37,z*.19],[x*.497,.086,z*.497],.049,.035)
   ball(crown,brass,x*.49,.089,z*.49,.046)
+ }
+ for(let j=0;j<6;j++){
+  let curve=Array.from({length:18},(_,i)=>{
+    let a=(j+.5+i/17)*pi/3,r=.405-.075*sin(i*pi/17)
+    return V(r*cos(a),-.116-.155*sin(i*pi/17),r*sin(a))
+  })
+  mesh(crown,brass,new T.TubeGeometry(new T.CatmullRomCurve3(curve),18,.017,7,false))
  }
  for(let [r,h] of [[.39,-.135],[.28,-.274]])halo(crown,brass,r,.028,0,h).rotation.x=pi/2
 }
@@ -235,7 +310,14 @@ function dial(p,c,x,y,z,r,d){
 }
 function watch(p){
  dial(p,steel,0,0,0,1.18,.32)
- dial(p,black,0,0,.175,1.127,.055)
+ dial(p,0x111222,0,0,.175,1.127,.055)
+ for(let i=0;i<96;i++){
+  let a=i*pi/48
+  let knurl=box(p,brass,sin(a)*1.179,cos(a)*1.179,0,.024,.015,.197)
+  knurl.rotation.z=-a
+ }
+ for(let r of [1.077,1.094])halo(p,brass,r,.009,0,0,.219)
+ for(let s of [-1,1])dial(p,brass,s*.451,0,.251,.029,.012)
  for(let [r,z,w,c] of [[1.13,.166,.061,brass],[1.034,.215,.012,steel],[.84,.208,.006,brass],[1.151,-.142,.028,brass]])halo(p,c,r,w,0,0,z)
  for(let i=0;i<60;i++){
    const a=i*pi/30,q=group(p);q.rotation.z=a
@@ -261,12 +343,13 @@ function watch(p){
  dial(p,brass,0,0,.374,.068,.043)
 }
 function count(p){
- box(p,black,0,-.82,0,3.07,.19,1.84,.08)
+ box(p,0x111224,0,-.82,0,3.07,.19,1.84,.08)
  box(p,steel,0,-.91,0,3.02,.06,1.8,.025)
  for(let j=0;j<3;j++)for(let i=0;i<7;i++){
   let q=group(p,(i-3)*.398,-.724,(j-1)*.54);q.name='bar'+(j*7+i)
   box(q,[0x166872,0x21cbad,0xaaefd2][j],0,.5,0,.319,1,.408,.039)
-  box(q,0xc6fff1,0,.987,0,.293,.025,.38,.012)
+  box(q,0xc6fff1,0,.992,0,.298,.023,.391,.01)
+  for(let z of [-.202,.202])for(let x of [-.151,.151])box(q,0x589aaf,x,.5,z,.01,.93,.01)
  }
 }
 function sign(p){
@@ -274,12 +357,6 @@ function sign(p){
   const q=group(p,0,0,i*.067);q.name='doc'+i
   box(q,[0x594db6,0xaa9cfd,0xfffaf4][i],0,0,0,1.89,2.39,.065,.03)
   if(i<2)continue
-  box(q,0x2a256f,-.33,.854,.04,.81,.101,.009)
-  for(let j=0;j<8;j++){
-   const w=j%3===2?.94:1.42
-   box(q,0xa8a5c7,w/2-.71,.55-j*.123,.04,w,.03,.009)
-  }
-  box(q,black,-.19,-.84,.043,1.056,.016,.008)
   let points=Array.from({length:100},(_,k)=>V(-.69+k*.009+.074*sin(k*.35),-.671+.16*sin(k*.28)*Math.exp(-k*.019),.061))
   mesh(q,0x3a29bd,new T.TubeGeometry(new T.CatmullRomCurve3(points),96,.012,6,false)).name='ink'
   let seal=group(q,.58,-.73,.075);seal.name='seal'
@@ -287,8 +364,17 @@ function sign(p){
   tube(seal,white,[-.11,0,.034],[-.034,-.073,.034],.018);tube(seal,white,[-.034,-.073,.034],[.101,.078,.034],.018)
  }
  const pen=group(p,.2,-.69,.28);pen.name='pen';pen.rotation.z=-.69
- tube(pen,brass,[0,0,0],[0,.33,0],.008,.08)
- tube(pen,black,[0,.33,0],[0,2.06,0],.075,.111)
+ tri(pen,brass,[0,0,0],[.089,.206,0],[0,.32,.055],[-.089,.206,0],[0,0,0],[0,.32,.055],
+  [-.089,.206,0],[0,.32,.055],[-.074,.35,0],[.089,.206,0],[.074,.35,0],[0,.32,.055])
+ tri(pen,brass,[-.089,.206,0],[.089,.206,0],[0,0,0],[-.089,.206,0],[0,.32,-.04],[.089,.206,0])
+ tube(pen,black,[0,0,.005],[0,.23,.043],.003)
+ ball(pen,black,0,.207,.039,.016)
+ tube(pen,brass,[0,.287,0],[0,.355,0],.064,.086)
+ for(let j=0;j<10;j++)tube(pen,brass,[0,.5+j*.033,0],[0,.506+j*.033,0],.086,.086,24)
+ ball(pen,black,0,2.087,0,.102,.074,.102)
+ ball(pen,brass,0,1.606,.119,.029)
+ 
+ tube(pen,0x111225,[0,.33,0],[0,2.06,0],.075,.111,40)
  for(let y of [.32,.46,1.47,1.53,2.05])tube(pen,brass,[0,y,0],[0,y+.032,0],y<1?.083:.114)
  box(pen,brass,0,1.826,.111,.038,.439,.025)
 }
@@ -304,11 +390,70 @@ for(let build of [ring,watch,count,sign,flight,book,chess,surat]){
   m.metalness=c===brass||c===steel||c===gold?.94:c===gem?.72:c===black?.6:.14
   m.roughness=c===gem?.055:m.metalness>.4?.183:.42
   if(c===gem||c===steel)m.flatShading=true
-  g.deleteAttribute('uv');g.clearGroups()
-  let key=JSON.stringify([g.attributes.position.array.join(','),g.attributes.normal.array.join(',')])
+  if(!g.attributes.uv){
+   const coords=[],pos=g.attributes.position
+   for(let i=0;i<pos.count;i++)coords.push(pos.getX(i)*.46+.5,(pos.getY(i)+pos.getZ(i))*.41)
+   g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+  }
+  let uv=g.attributes.uv
+  if(c===0x111222||c===0x1d3155){
+    let pos=g.attributes.position,r=c===0x111222?1.127:.246
+    for(let i=0;i<pos.count;i++)uv.setXY(i,.5+pos.getX(i)/(r*2),.5+pos.getZ(i)/(r*2))
+  }else for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i))
+  m.name=c.toString(16)
+  g.clearGroups()
+  let key=JSON.stringify([g.attributes.position.array.join(','),g.attributes.normal.array.join(','),uv.array.join(',')])
   if(!all.has(key))all.set(key,g)
   o.geometry=all.get(key)
  })
  const glb=await new GLTFExporter().parseAsync(root,{binary:true})
- fs.writeFileSync('../../public/portfolio/'+build.name+'.glb',new Uint8Array(glb))
+ const packed=decorate(Buffer.from(glb),build.name)
+ fs.writeFileSync((process.env.MODEL_DIR||'../../public/portfolio')+'/'+build.name+'.glb',packed)
+}
+function decorate(bytes,name){
+ const length=bytes.readUInt32LE(12)
+ const doc=JSON.parse(bytes.subarray(20,20+length))
+ let binary=bytes.subarray(28+length)
+ const used={}
+ function map(key){
+  if(used[key])return used[key]
+  const bytes=fs.readFileSync(key+'.jpg')
+  const bufferView=doc.bufferViews.push({buffer:0,byteOffset:binary.length,byteLength:bytes.length})-1
+  binary=Buffer.concat([binary,bytes,Buffer.alloc((4-bytes.length%4)%4)])
+  const source=(doc.images??=[]).push({name:key,mimeType:'image/jpeg',bufferView})-1
+  const index=(doc.textures??=[]).push({source})-1
+  return used[key]={index}
+ }
+ for(let m of doc.materials){
+  const c=parseInt(m.name,16),p=m.pbrMetallicRoughness
+  function surface(key,metal,rough,tint=true){
+   p.baseColorTexture=map(key);p.metallicFactor=metal;p.roughnessFactor=rough
+   if(tint)p.baseColorFactor=[1,1,1,1]
+  }
+  if([brass,steel,gold].includes(c)){
+   m.normalTexture={...map('brush'),scale:c===steel?.24:.092}
+   p.roughnessFactor=c===steel?.21:.143
+   if(c===brass)p.baseColorFactor=[1,.65,.303,1]
+  }
+  if(c===0x111222||c===0x1d3155)surface(c===0x111222?'dial':'register',.24,.38)
+  if(c===0x111224)surface('chassis',.55,.29)
+  if(c===0x111225){surface('resin',.28,.14);m.normalTexture={...map('brush'),scale:.08}}
+  if(c===0x111226)surface('wood',.08,.34)
+  if([0x166872,0x21cbad,0xaaefd2].includes(c)){
+   surface('ribbed',.33,.17,false)
+   m.normalTexture={...map('brush'),scale:.26}
+  }
+  if(name==='sign'&&c===0xfffaf4)surface('vellum',.01,.76)
+  if(name==='chess'&&[blue,white,0x2847a3].includes(c))surface('marble',.18,.24,false)
+  if(c===0x3395db){surface('river',.32,.26);m.normalTexture={...map('brush'),scale:.71}}
+  if(c===0x111227||c===0x81a9e7)surface('windows',.21,.3)
+  if(name==='book'&&[white,navy,0x395bbc].includes(c)||name==='flight'&&[0xffbb39,red,blue,0x427aff].includes(c)){
+    surface('linen',.01,.69,false);m.normalTexture={...map('weave'),scale:.51}
+  }
+ }
+ doc.buffers[0].byteLength=binary.length
+ let json=Buffer.from(JSON.stringify(doc))
+ json=Buffer.concat([json,Buffer.alloc((4-json.length%4)%4,32)])
+ const u=n=>{let b=Buffer.alloc(4);b.writeUInt32LE(n);return b}
+ return Buffer.concat([bytes.subarray(0,8),u(28+json.length+binary.length),u(json.length),Buffer.from('JSON'),json,u(binary.length),Buffer.from('BIN\0'),binary])
 }

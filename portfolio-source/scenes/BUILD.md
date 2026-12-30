@@ -1,7 +1,11 @@
 # Portfolio scenes
 
-From portfolio-source/scenes with Node 24, install the dependencies with `npm install`. Generate the eight binary glTF assets with `node models.mjs`. Bundle the shared viewer with `npx esbuild viewer.js --bundle --minify --outfile=../../public/portfolio/viewer.js --legal-comments=inline`.
+Build from this directory with Node 24, Python and Playwright. Install JS dependencies with `npm install`. Install the browser tools with `python -m pip install playwright` and `python -m playwright install chromium`, or point CHROMIUM_PATH to an existing Chromium executable.
 
-The model generator keeps separately animated parts named for the viewer. At runtime, the viewer batches static geometry by material and moving parent. WebGL2 renders the models with studio reflections. The software renderer uses the same geometry with simplified lighting. Home imports models when their sections approach the viewport. The gallery uses one renderer across four projects.
+1. Run `python build-maps.py` to draw the texture maps locally. All artwork is defined in maps.js. Font rendering can vary by platform.
+2. Run `node models.mjs` to build the eight binary glTF files. The packer embeds the color and normal maps as JPEGs. No loose JPEGs are needed on the site.
+3. Run `npx esbuild viewer.js --bundle --minify --outfile=../../public/portfolio/viewer.js --legal-comments=inline`. When replacing cached models, update the asset query strings in viewer.js and the two HTML entry points.
 
-Serve public/ over HTTP and open /portfolio/ and /portfolio/work.html. Verify drag, vertical swipe, keyboard input, case study navigation and reduced motion. The chart and signature are illustrative interactions and contain no customer data.
+The viewer batches geometry by material and moving parent. WebGL2 uses HDR studio lighting and shadow maps. The gemstone shader in crystal.js approximates internal reflections through a convex cut. The software path in cpu.js uses the same geometry and color maps with simpler lighting. The chart and signature are illustrative.
+
+Serve public/ over HTTP. Test /portfolio/ and /portfolio/work.html with drag, tap, swipe, keyboard, reduced motion and WebGL disabled.

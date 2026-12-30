@@ -1,3 +1,4 @@
+import {crystal} from './crystal.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -10,25 +11,45 @@ const surface=document.createElement('canvas'),gl=surface.getContext('webgl2',{a
 const render=gl?new T.WebGLRenderer({canvas:surface,context:gl,antialias:true,alpha:true}):software({Matrix4:T.Matrix4,Matrix3:T.Matrix3,Vector3:T.Vector3,Color:T.Color})
 const loader=new GLTFLoader()
 let light
+if(gl){
+ render.toneMapping=T.ACESFilmicToneMapping
+ render.toneMappingExposure=.97
+ render.shadowMap.enabled=true
+ render.shadowMap.type=T.PCFSoftShadowMap
+}
+function keylight(scene,color,intensity){
+ const lamp=add(scene,new T.DirectionalLight(color,intensity),-3,5,6)
+ lamp.castShadow=true
+ lamp.shadow.mapSize.setScalar(innerWidth<760?512:1024)
+ Object.assign(lamp.shadow.camera,{near:.5,far:18,left:-2.9,right:2.9,top:2.9,bottom:-2.9})
+ lamp.shadow.camera.updateProjectionMatrix()
+ lamp.shadow.normalBias=.009;lamp.shadow.bias=-.00015
+}
 function studio(scene){
  if(!gl)return
  if(!light){
   let w=512,h=256,map=new Uint16Array(w*h*4)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
    const u=x/w,v=y/h,j=(y*w+x)*4
-   let hot=(v>.56&&v<.87&&(u>.04&&u<.18||u>.63&&u<.71))||v>.24&&v<.68&&u>.82&&u<.838||v>.35&&v<.77&&u>.39&&u<.42
-   let a=hot?6.2:v>.81?1.8:v<.21?.58:v>.47&&v<.52?.73:.025
-   for(let i=0;i<4;i++)map[j+i]=T.DataUtils.toHalfFloat(i===3?1:a)
+   function strip(x,y,sw,sh,angle,gain){
+    let dx=(u-x)*2,dy=v-y
+    return gain*Math.exp(-(Math.pow((dx*cos(angle)+dy*sin(angle))/sw,8)+Math.pow((dy*cos(angle)-dx*sin(angle))/sh,8)))
+   }
+   const warm=strip(.735,.61,.157,.21,.46,3.8)+strip(.31,.34,.08,.25,-.48,2.7)
+   const cold=strip(.19,.62,.038,.29,.12,7)+strip(.85,.39,.021,.27,-.17,6.4)
+   const edge=strip(.53,.74,.28,.056,.04,4.4)+strip(.41,.5,.018,.15,0,3.5)
+   const a=.008+.19*Math.pow(Math.abs(2*v-1),3)+.14*Math.exp(-Math.pow((v-.28)*16,2))
+   for(let i=0;i<4;i++)map[j+i]=T.DataUtils.toHalfFloat(i===3?1:a+edge+warm*(1-.07*i)+cold*(.77+.123*i))
   }
   let texture=new T.DataTexture(map,w,h,T.RGBAFormat,T.HalfFloatType)
   texture.mapping=T.EquirectangularReflectionMapping;texture.needsUpdate=true
   let pm=new T.PMREMGenerator(render)
   light=pm.fromEquirectangular(texture).texture;pm.dispose();texture.dispose()
  }
- scene.environment=light;scene.environmentIntensity=$('#gallery')?1.22:.49
+ scene.environment=light;scene.environmentIntensity=$('#gallery')?1.09:.49
 }
 async function load(name){
- let {scene}=await loader.loadAsync(name+'.glb')
+ let {scene}=await loader.loadAsync(name+'.glb?v=finish2')
  // Combine the fixed geometry attached to each moving part by material.
  scene.updateMatrixWorld(true)
  const buckets=new Map()
@@ -47,6 +68,14 @@ async function load(name){
   if(!geo)continue
   parent.add(new T.Mesh(geo,list[0].material));list.forEach(o=>o.removeFromParent())
  }
+ scene.traverse(o=>{
+  if(!o.isMesh)return
+  o.castShadow=true;o.receiveShadow=true
+  if(o.material.name==="fffaf4")o.material.color.multiplyScalar(.76)
+  if(o.material.name==="111222")o.material.roughness=.54
+  if(o.material.map)o.material.map.anisotropy=gl?Math.min(4,render.capabilities.getMaxAnisotropy()):1
+  if(o.name==='stone'&&gl)o.material=crystal()
+ })
  return scene
 }
 if(!$('#gallery'))home()
@@ -81,8 +110,8 @@ function home(){
    get('city').rotation.y=k*pi
   }
  }
- scene.add(new T.HemisphereLight(0xfffffc,0x98adf0,1.9))
- add(scene,new T.DirectionalLight(0xffeed5,2.15),-3,6,4)
+ scene.add(new T.HemisphereLight(0xfffffc,0x98adf0,1.02))
+ keylight(scene,0xffebd3,2.32)
  add(scene,new T.DirectionalLight(0xfff7fa,1.65),4,3,-5)
  let camera=new T.PerspectiveCamera(24,900/680,.1,70)
  camera.position.z=width/(2*camera.aspect*Math.tan(pi/15))
@@ -145,10 +174,10 @@ function gallery(){
  camera.position.z=7.42;camera.aspect=gl?1:720/544;camera.updateProjectionMatrix()
  if(!gl)camera.position.z=6.25
  studio(scene)
- scene.add(new T.HemisphereLight(0xfff9ee,0x799cdc,.86))
- add(scene,new T.DirectionalLight(0xffe7ca,1.8),-3,6,4)
- add(scene,new T.DirectionalLight(0xb1caff,2.15),4,2,-4)
- const models=[],promises=[],poses=[[.59,-.51,-.32],[.18,-.46,.19],[.39,-.52,.015],[.14,-.27,-.15]],names=['ring','watch','count','sign']
+ scene.add(new T.HemisphereLight(0xfff9ee,0x799cdc,.58))
+ keylight(scene,0xfff1d8,1.4)
+ add(scene,new T.DirectionalLight(0xb1caff,2.6),4,2,-4)
+ const models=[],promises=[],poses=[[.745,-.49,-.39],[.16,-.36,.115],[.39,-.52,.015],[.14,-.27,-.15]],names=['ring','watch','count','sign']
  function preload(i){
   if(i<0||i>3||promises[i])return
   promises[i]=load(names[i]).then(obj=>{
@@ -181,9 +210,8 @@ function gallery(){
   if(!i){
    get('crown').position.y=1.37+k*.42
    let stone=get('stone');stone.position.y=k*.25
-   stone.material.color.setHex([0x16cb91,0x155aef,0xdb0a33][data.stone])
-   stone.material.roughness=.082
-   stone.material.emissive.copy(stone.material.color).multiplyScalar(.12)
+   let tint=gl?stone.material.uniforms.body.value:stone.material.color
+   tint.setHex([0x17e8aa,0x277bff,0xf9255a][data.stone])
    rig.position.y-=k*.3
   }else if(i===1){
    get('hand0').rotation.z=1.02-k*pi/6-time/6875
@@ -199,7 +227,7 @@ function gallery(){
    get('seal').scale.setScalar(.001+.999*Math.max(0,(k-.7)/.3))
    get('ink').visible=k>.03
    get('ink').geometry.setDrawRange(0,Math.floor(k*1152/3)*3)
-   get('pen').position.set(-.68+k*.95,-.67+.085*sin(k*21),.26)
+   get('pen').position.set(-.68+k*.9+.074*sin(k*34.65),-.67+.16*sin(k*27.72)*Math.exp(-k*1.88),.21)
   }
   render.render(scene,camera)
   if(!still)wake()
