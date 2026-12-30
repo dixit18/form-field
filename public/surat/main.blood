@@ -1,0 +1,86 @@
+namespace tapi
+
+pub fn main() {}
+
+@export("tapi_height")
+pub fn height(area: f32, seed: f32, west: f32) -> f32 {
+    if area < 55.0 { return 3.3 }
+    if area < 135.0 { return 6.6 + 3.3 * seed }
+    if area < 310.0 { return 9.9 + 6.6 * seed }
+    if area > 2600.0 { return 8.0 + 9.0 * seed }
+    12.0 + (15.0 + 26.0 * west) * seed
+}
+
+@export("tapi_ease")
+pub fn ease(v: f32) -> f32 {
+    let t = if v < 0.0 { 0.0 } else if v > 1.0 { 1.0 } else { v }
+    t * t * (3.0 - 2.0 * t)
+}
+
+@export("tapi_traffic")
+pub fn traffic(mut cars: [f32], dt: f32) {
+    loop (i: u64 = 0) {
+        if i + 2 >= cars.len() { break }
+        let d = cars[i] + dt * cars[i + 1]
+        let limit = cars[i + 2]
+        cars[i] = if d >= limit { d - limit } else { d }
+        continue(i + 3)
+    }
+}
+
+test "transition" {
+    assert ease(0.5) == 0.5
+    assert ease(2.0) == 1.0
+}
+
+@export("tapi_orbit")
+pub fn orbit(mut pose: [f32], radius: f32, yaw: f32, pitch: f32) {
+    let r = radius * std.f32.cos(pitch)
+    pose[0] = r * std.f32.sin(yaw)
+    pose[1] = radius * std.f32.sin(pitch)
+    pose[2] = r * std.f32.cos(yaw)
+}
+
+test "traffic wraps to the next lap" {
+    let data: [f32; 3] = [98.0, 8.0, 100.0]
+    traffic(mut data[..], 0.5)
+    assert data[0] == 2.0
+}
+
+// Coordinates are east, altitude and south. Yaw zero faces north.
+@export("tapi_move")
+pub fn travel(mut p: [f32], forward: f32, side: f32, rise: f32, yaw: f32, speed: f32, dt: f32) {
+    let k = 1.0 - std.f32.exp(-8.0 * dt)
+    let sn = std.f32.sin(yaw)
+    let cs = std.f32.cos(yaw)
+    p[3] += ((forward * sn + side * cs) * speed - p[3]) * k
+    p[4] += (rise * speed - p[4]) * k
+    p[5] += ((side * sn - forward * cs) * speed - p[5]) * k
+    p[0] += p[3] * dt
+    p[1] += p[4] * dt
+    p[2] += p[5] * dt
+}
+
+@export("tapi_deck")
+pub fn deck(z: f32) -> f32 {
+    let grade = if z < 0.0 { (z + 420.0) / 195.0 } else { (498.21 - z) / 270.0 }
+    0.5 + 11.5 * ease(grade)
+}
+
+@export("tapi_lod")
+pub fn detail(dx: f32, dz: f32, altitude: f32) -> i32 {
+    let d = dx * dx + dz * dz + altitude * altitude
+    if d < 270000.0 { return 3 }
+    if d < 1150000.0 { return 2 }
+    if d < 5200000.0 { return 1 }
+    0
+}
+
+test "north and ramps" {
+    let xyz: [f32; 6] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    travel(mut xyz[..], 1.0, 0.0, 0.0, 0.0, 10.0, 0.1)
+    assert xyz[2] < 0.0
+    assert deck(0.0) == 12.0
+    assert deck(-420.0) == 0.5
+    assert detail(0.0, 0.0, 40.0) == 3
+}

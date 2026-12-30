@@ -1,0 +1,6 @@
+Package {
+    name: "tapi"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["tapi_*"] }
+    entry: "tapi.main"
+}
