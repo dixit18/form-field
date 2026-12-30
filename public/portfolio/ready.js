@@ -12,8 +12,8 @@
    if(progress<1)frame=requestAnimationFrame(draw)
  }
  if(!reduce)draw()
- const images=[...document.querySelectorAll('#sky img,#ring .art')]
- Promise.race([Promise.allSettled([document.fonts.ready,...images.map(im=>im.decode())]),wait(1500)]).then(async()=>{
+ const images=[...(document.querySelector("#dust")?[Object.assign(new Image(),{src:"portrait.webp"})]:[]),...document.querySelectorAll('#sky img,#ring .art')]
+ Promise.race([Promise.allSettled([wait(reduce?0:540),document.fonts.ready,...images.map(im=>im.decode())]),wait(1500)]).then(async()=>{
    clearTimeout(window.guard)
    cancelAnimationFrame(frame)
    if(!cover.isConnected)return

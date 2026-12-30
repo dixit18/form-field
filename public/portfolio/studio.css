@@ -1,0 +1,31 @@
+html{background:#04060e;--ink:#f3f7ff;--blue:#98baff}
+header .brand svg{color:white;display:block}
+.talk,footer .talk{background:#e7efff;color:#04060e}
+.talk:hover,footer .talk:hover,.top button{background:var(--blue);color:#04060e}
+main h1,.details h2,footer h2,article h2{font-family:Inter,Arial,sans-serif;font-weight:600;letter-spacing:-.075em}
+em{font-style:normal}
+.index{background:#04060ef7;border-color:#bdd6ff33}
+#list section{--glow:#2548ac;--spot:#93bcff}
+#list #watch{--glow:#693812;--spot:#ffc075}
+#list #count{--glow:#0d5459;--spot:#63f7dd}
+#list #stamp{--glow:#5e285a;--spot:#ffa4e3}
+#list section figure{background:radial-gradient(ellipse at 50% 48%,var(--glow),transparent 72%);border-radius:0}
+figure:before,figure:after{content:'';position:absolute;z-index:-1;inset:25% 6%;border:1px solid color-mix(in srgb,var(--spot) 36%,transparent);border-radius:50%;transform:rotate(-25deg)}
+figure:after{transform:rotate(25deg);opacity:.48}
+#watch figure:before,#watch figure:after{inset:11% 15%;border:2px dotted #ffc07566}
+#watch figure:after{inset:15% 19%;border:1px solid #ffc07570}
+#count figure:before,#count figure:after{border-radius:0;inset:18% 9%;background:linear-gradient(#83ffe71f 1px,transparent 1px),linear-gradient(90deg,#83ffe71f 1px,transparent 1px);background-size:10% 12.5%;transform:perspective(640px) rotateX(52deg) rotateZ(-23deg)}
+#stamp figure:before,#stamp figure:after{border-radius:8px;inset:16% 26%;transform:rotate(-26deg)}
+#stamp figure:after{transform:rotate(24deg)}
+#list section :is(.kind,em,summary,.flow,figcaption){color:var(--spot)}
+.details p,.notes p,article p{color:#d4deee}.stack{color:#a3b2cc}
+details{border-color:#bdcfff40}
+dialog{background:#0d1427}
+footer{background:radial-gradient(ellipse at center bottom,#16265f,transparent 74%);padding-bottom:14vh}
+@media(prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+ #list figure{animation:in linear both;animation-timeline:view();animation-range:entry 0% entry 94%}
+ @keyframes in{from{opacity:.15;transform:perspective(960px) translateZ(-220px) rotateY(-20deg)}}
+ }
+}
+@media(max-width:480px){header .brand{font-size:0;gap:0}nav{gap:16px}}
