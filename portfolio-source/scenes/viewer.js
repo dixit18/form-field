@@ -85,7 +85,7 @@ function home(){
  const tasks=[]
  const watch=new IntersectionObserver(entries=>entries.forEach(e=>{e.target.active=e.isIntersecting;run()}))
  const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.42,.36,6.38,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
- configs.push(['ring',-.49,.745,4.32,'Separate the setting'],['watch',-.36,.16,4.98,'Change the handoff'],['count',-.52,.39,4.99,'Retry frames'],['sign',-.27,.14,4.79,'Preview a signature'])
+ configs.push(['ring',-.49,.745,4.32,'Ring'],['watch',-.36,.16,4.98,'Watch'],['count',-.52,.39,4.99,'Chart'],['sign',-.27,.14,4.79,'Pen'])
  const targets=[...document.querySelectorAll('.stage img'),...document.querySelectorAll('.workmodel img')]
  const near=new IntersectionObserver(entries=>entries.forEach(e=>{
   if(!e.isIntersecting)return
@@ -97,8 +97,7 @@ function home(){
  const model=await load(name),scene=new T.Scene(),root=group(scene),rig=group(root)
  rig.add(model);studio(scene)
  const get=n=>model.getObjectByName(n),jet=get('jet')
- const job=window.job
- let split=job.split,ratio=job.bad.size/job.amount
+
  if(i>=4)scene.environmentIntensity=1.09
  function animate(t,k){
   if(!i){
@@ -115,19 +114,19 @@ function home(){
    const stone=get('stone')
    get('crown').position.y=1.37+k*.42;stone.position.y=k*.25
    const tint=gl?stone.material.uniforms.body.value:stone.material.color
-   tint.setHex([0x17e8aa,0x277bff,0xf9255a][job.stone])
+   tint.setHex(0x438bff)
    model.rotation.z=-.36+.055*sin(t)
    model.position.y=.06-k*.31+.046*sin(1.55*t)
   }else if(i===5){
-   get('hand0').rotation.z=-(8+split)*pi/6
-   get('hand1').rotation.z=-split*2*pi
+   get('hand0').rotation.z=1.04-t/6875
+   get('hand1').rotation.z=-1.07-t/573
    get('hand2').rotation.z=-2.55-t*pi/30
    model.position.y=-.25
    model.rotation.z=.115
   }else if(i===6){
    for(let j=0;j<21;j++){
     let q=j%7,r=Math.floor(j/7)
-    get('bar'+j).scale.y=.48+.16*q+.43-.28*r+.06*sin(t*2+j)-ratio*(j%2===0?.52:.14)
+    get('bar'+j).scale.y=.48+.16*q+.43-.28*r+.06*sin(t*2+j)
    }
   }else{
    for(let j=0;j<3;j++)get('doc'+j).rotation.z=(2-j)*(.17-.146*k)
@@ -142,7 +141,7 @@ function home(){
  add(scene,new T.DirectionalLight(0xfff7fa,1.65),4,3,-5)
  let camera=new T.PerspectiveCamera(24,900/680,.1,70)
  camera.position.z=width/(2*camera.aspect*Math.tan(pi/15))
- const button=document.createElement('button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
+ const button=document.createElement(i>=4?'div':'button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
  button.className='playground';canvas.width=900;canvas.height=680
  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate.')
  const ctx=canvas.getContext('2d')
@@ -150,8 +149,7 @@ function home(){
  let angle=yaw,aim=yaw,tilt=pitch,look=pitch,drag=null,k=i===1?1:0,goal=k,t=0,old=0
  updateTip()
  function act(){
-   if(i===5){const a=$('#transfer');a.value=job.split%7+1;a.dispatchEvent(new Event('input'));return}
-   if(i===6){$('#redo').click();return}
+
    if(!i){if(reduced.matches)aim+=pi/2;else {goal=Math.floor(k)+1;aim=yaw;look=pitch}}else goal=1-goal
    if(i===4)button.setAttribute('aria-pressed',String(!!goal));updateTip();run()
  }
@@ -172,11 +170,11 @@ function home(){
   let dt=Math.min((now-old)*.001,.05);old=now
   if(!reduced.matches)t+=dt
   const f=reduced.matches?1:1-Math.exp(-dt*15)
-  split+=(job.split-split)*f;ratio+=(job.bad.size*8/job.amount-ratio)*f
+
   angle+=(aim-angle)*f;tilt+=(look-tilt)*f
   k+=Math.sign(goal-k)*Math.min(Math.abs(goal-k),reduced.matches?100:dt*(i===0?.92:1.44))
   const a=Math.floor(k),b=k-a,phase=a+b*b*(3-2*b)
-  animate(t,phase)
+  animate(t,i===7?1:phase)
   const rect=button.getBoundingClientRect(),scroll=reduced.matches?0:(rect.top+rect.height/2-innerHeight/2)/innerHeight
   root.rotation.x=tilt+.12*scroll;rig.rotation.y=angle+.25*scroll+.042*sin(t)
   root.position.y=i===0?-.13:i===1?-.36:i===2?.23:0
@@ -191,14 +189,20 @@ function home(){
   render.render(scene,camera)
   ctx.clearRect(0,0,900,680);ctx.drawImage(render.domElement,0,0,900,680)
  }
- if(i===7)window.addEventListener('jobchange',()=>{goal=+job.signed})
+
  if(i>=4)button.dataset.model=name
- button.append(canvas,tip);img.replaceWith(button);watch.observe(button);draw.button=button;tasks.push(draw)
+ if(i>=4){
+  button.removeAttribute('aria-label')
+  button.onpointerdown=button.onpointermove=button.onpointerup=button.onkeydown=button.onclick=null
+  button.append(canvas)
+ }else button.append(canvas,tip)
+ img.replaceWith(button);watch.observe(button);draw.button=button;tasks.push(draw)
 }
 let raf=0
 function run(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
 function frame(now){raf=0;for(const draw of tasks)draw(now);if(!reduced.matches&&tasks.some(draw=>draw.button.active))run()}
 document.addEventListener('visibilitychange',run)
 reduced.addEventListener('change',run)
-window.addEventListener('jobchange',run)
+
 }
+

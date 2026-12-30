@@ -4,7 +4,7 @@ const clock=()=> $('time').textContent=new Date().toLocaleTimeString('en-GB',{ti
 clock();setInterval(clock,30000)
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'low-power'})
 const ctx=gl?null:canvas.getContext('2d')
-const details=[...document.querySelectorAll('details')]
+const details=[...document.querySelectorAll('#tools details')]
 const orbit=$('.orbit')
 const badges=['Rust','React','Node.js','SQL','Tauri','AWS','Git'].map((name,i)=>{
  const b=document.createElement('button');b.textContent=name
@@ -123,6 +123,7 @@ function cpu(t,m,s,X,Y,R,F,S,progress){
  ctx.fillRect(x,y,d,d)
  }
 }
+document.addEventListener('workchange',measure)
 let strength=0,pressed=0,aimX=0,aimY=0,scroll=0
 function frame(now){
  raf=0

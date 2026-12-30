@@ -6,6 +6,7 @@ Build from this directory with Node 24, Python and Playwright. Install JS depend
 2. Run `node models.mjs` to build the eight binary glTF files. The packer embeds the color and normal maps as JPEGs. No loose JPEGs are needed on the site.
 3. Run `npx esbuild viewer.js --bundle --minify --outfile=../../public/portfolio/viewer.js --legal-comments=inline`. When replacing cached models, update the asset query strings in viewer.js and the main HTML entry point.
 
-The viewer batches geometry by material and moving parent. WebGL2 uses HDR studio lighting and shadow maps. The gemstone shader in crystal.js approximates internal reflections through a convex cut. The software path in cpu.js uses the same geometry and color maps with simpler lighting. The four chapters in night.js share in-memory demo state. The sample job illustrates separate projects. A pass export stays on the client. The old work.html redirects to the matching anchor.
+The viewer batches geometry by material and moving parent. WebGL2 uses HDR studio lighting and shadow maps. The gemstone shader in crystal.js approximates internal reflections through a convex cut. The software path in cpu.js uses the same geometry and color maps with simpler lighting. Selected work is a compact editorial index with optional detail and decorative models. The old work.html redirects to the matching anchor.
 
 Serve public/ over HTTP. Test /portfolio/ and /portfolio/work.html with drag, tap, swipe, keyboard, reduced motion and WebGL disabled.
+
