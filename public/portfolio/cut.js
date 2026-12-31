@@ -35,9 +35,8 @@
    edge.forEach((p,i)=>{const j=(i+1)%edge.length;face(p,edge[j],belt[j],belt[i])})
  }
  shape(8)
- let yaw=.24,pitch=.37,drag=null,last=0,raf=0,visible=false
+ let yaw=.24,pitch=.37,drag=null,raf=0
  const motion=matchMedia("(prefers-reduced-motion: reduce)")
- const still=()=>motion.matches
  function render(){
    const rot=[Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch)]
    const pts=vertices.map(p=>[0,1,2].map(axis=>cut_vertex(...p,...rot,axis)))
@@ -58,17 +57,12 @@
      ctx.strokeStyle='rgba(206,241,255,.48)';ctx.lineWidth=.9;ctx.stroke()
    }
  }
- function tick(now){
-   raf=0
-   if(!visible||drag||still()||document.hidden){last=0;return}
-   yaw+=last?Math.min(now-last,48)*.00034:0;last=now;render();resume()
- }
- function resume(){if(!raf)raf=requestAnimationFrame(tick)}
+ function resume(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
  canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
    if(!drag)return
    yaw=drag[2]+(e.clientX-drag[0])*.014
-   pitch=drag[3]+(e.clientY-drag[1])*.01;render()
+   pitch=drag[3]+(e.clientY-drag[1])*.01;resume()
  }
  canvas.onlostpointercapture=()=>{drag=null;resume()}
  canvas.onkeydown=e=>{
@@ -85,5 +79,4 @@
  render()
  canvas.previousElementSibling.hidden=true;canvas.hidden=false
  document.querySelector('#tip').textContent='Drag to rotate · Rendered live in Blood + WebAssembly'
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume()}).observe(canvas)
 })().catch(()=>{/* Keep the jewellery still when WebAssembly is unavailable. */})

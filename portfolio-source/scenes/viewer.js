@@ -1,5 +1,4 @@
 import {collectible} from './collectibles.js'
-import {landscape} from './landscape.js'
 import {finish,lens} from './finish.js'
 import {crystal} from './crystal.js'
 import * as T from 'three'
@@ -10,19 +9,20 @@ const pi=Math.PI,{sin,cos}=Math, $=s=>document.querySelector(s)
 const add=(p,o,x,y,z)=>{p.add(o);o.position.set(x,y,z);return o}
 const group=p=>add(p,new T.Group,0,0,0)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const surface=document.createElement('canvas'),gl=surface.getContext('webgl2',{antialias:true,alpha:true})
-const render=gl?new T.WebGLRenderer({canvas:surface,context:gl,antialias:true,alpha:true}):software({Matrix4:T.Matrix4,Matrix3:T.Matrix3,Vector3:T.Vector3,Color:T.Color})
+const compact=matchMedia('(max-width:820px), (pointer:coarse)').matches
+const surface=document.createElement('canvas'),gl=surface.getContext('webgl2',{antialias:!compact,alpha:true})
+const render=gl?new T.WebGLRenderer({canvas:surface,context:gl,antialias:!compact,alpha:true}):software({Matrix4:T.Matrix4,Matrix3:T.Matrix3,Vector3:T.Vector3,Color:T.Color})
 const loader=new GLTFLoader()
 let light
 if(gl){
  render.toneMapping=T.ACESFilmicToneMapping
  render.toneMappingExposure=.97
- render.shadowMap.enabled=true
+ render.shadowMap.enabled=!compact
  render.shadowMap.type=T.PCFSoftShadowMap
 }
 function keylight(scene,color,intensity){
  const lamp=add(scene,new T.DirectionalLight(color,intensity),-3,5,6)
- lamp.castShadow=true
+ lamp.castShadow=!compact
  lamp.shadow.mapSize.setScalar(innerWidth<760?512:1024)
  Object.assign(lamp.shadow.camera,{near:.5,far:18,left:-2.9,right:2.9,top:2.9,bottom:-2.9})
  lamp.shadow.camera.updateProjectionMatrix()
@@ -93,25 +93,49 @@ async function load(name){
   if(o.material.name==="fffaf4")o.material.color.multiplyScalar(.76)
   if(o.material.name==="111222")o.material.roughness=.54
   if(o.material.map)o.material.map.anisotropy=gl?Math.min(4,render.capabilities.getMaxAnisotropy()):1
-  if(o.name==='stone'&&gl)o.material=crystal()
+  if(o.name==='stone'&&gl)o.material=crystal(compact)
  })
  return scene
 }
 home()
-if(gl)landscape(reduced)
+
 function home(){
- const size=innerWidth<700?464:740
+ const size=compact?420:680
  render.setSize(size,size*680/900,false)
- const shoot=gl&&lens(render,surface.width,surface.height)
+ const shoot=gl&&!compact&&lens(render,surface.width,surface.height)
  const tasks=[]
- const watch=new IntersectionObserver(entries=>entries.forEach(e=>{e.target.active=e.isIntersecting;run()}))
+ let owner=null
+ const direct=compact&&gl
+ function show(button){
+  if(button===owner)return
+  if(owner)surface.replaceWith(owner.poster)
+  owner=button
+  button.poster.replaceWith(surface)
+ }
+ const watch=new IntersectionObserver(entries=>entries.forEach(e=>{e.target.active=e.isIntersecting
+ if(!e.isIntersecting)e.target.activeLast=false
+ run()}))
  const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.48,.54,6.29,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
  configs.push(['ring',-.49,.745,4.32,'Ring'],['watch',-.24,.09,5.39,'Watch'],['count',-.39,.31,5.74,'Laptop'],['sign',-.27,.14,4.79,'Pen'])
  const targets=[...document.querySelectorAll('.stage img'),...document.querySelectorAll('.workmodel img')]
- const near=new IntersectionObserver(entries=>entries.forEach(e=>{
-  if(!e.isIntersecting)return
-  near.unobserve(e.target);mount(targets.indexOf(e.target),e.target).catch(console.warn)
- }),{rootMargin:'340px'})
+ // Ignore models that pass through the preload margin during a quick swipe.
+ const pending=new Set()
+ let loadTimer=0,loading=false,flinging=false,lastY=scrollY,lastScroll=0,settle
+ function pump(){
+  if(loading||flinging||!pending.size||document.hidden)return
+  const distance=el=>Math.abs(el.getBoundingClientRect().top+el.offsetHeight*.5-innerHeight*.5)
+  const img=[...pending].sort((a,b)=>distance(a)-distance(b))[0]
+  pending.delete(img);near.unobserve(img);loading=true
+  mount(targets.indexOf(img),img).catch(console.warn).finally(()=>{
+   loading=false
+   loadTimer=setTimeout(pump,80)
+  })
+ }
+ const near=new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting)pending.add(e.target);else pending.delete(e.target)
+  clearTimeout(loadTimer);loadTimer=setTimeout(pump,65)
+ },{rootMargin:compact?'185px':'255px'})
+ document.addEventListener('visibilitychange',pump)
  targets.forEach(img=>near.observe(img))
  let studioData
  async function mount(i,img){
@@ -161,7 +185,9 @@ function home(){
  const button=document.createElement(i>=4?'div':'button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
  button.className='playground';canvas.width=size;canvas.height=Math.floor(size*680/900)
  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate.')
- const ctx=canvas.getContext('2d')
+ const ctx=direct?null:canvas.getContext('2d')
+ button.poster=img
+ if(direct)img.alt=''
  const updateTip=()=>tip.textContent=i===1&&goal===0?'Open the book':label
  let angle=yaw,aim=yaw,tilt=pitch,look=pitch,drag=null,k=i===1?1:0,goal=k,t=0,old=0
  updateTip()
@@ -220,10 +246,10 @@ function home(){
  }
  function draw(now){
   if(!button.active){button.activeLast=false;return}
-  if(!reduced.matches&&now-old<(gl?(drag?15:31):39)&&!drag)return
+  if(!reduced.matches&&now-old<(gl?15:40)){run();return}
   let dt=Math.min((now-old)*.001,.05);old=now
-  if(!reduced.matches)t+=dt
-  const f=reduced.matches?1:1-Math.exp(-dt*15)
+  if(!reduced.matches)t+=Math.min(dt,.03)
+  const f=reduced.matches?1:1-Math.exp(-dt*30)
 
   angle+=(aim-angle)*f;tilt+=(look-tilt)*f
   k+=Math.sign(goal-k)*Math.min(Math.abs(goal-k),reduced.matches?100:dt*(i===0?.92:1.44))
@@ -253,13 +279,18 @@ function home(){
   const extra=Math.max(0,Math.abs(tilt)-(i>=4?.83:.39))
   const sideways=i===0?Math.abs(sin(angle)):0
   root.scale.setScalar((1-.21*spin)/(1+.39*extra+.16*sideways))
+  if(direct)show(button)
   if(gl){
    simulate(t,dt,phase,reduced.matches)
    const x=rig.rotation.y,y=root.rotation.x
    const shutter=reduced.matches||prevYaw==null?0:.012/Math.max(.008,dt)
-   shoot(scene,camera,(x-prevYaw||0)*135*shutter,((y-prevPitch||0)*135+(phase-prevPhase||0)*(i===0?310:85))*shutter)
+   if(shoot)shoot(scene,camera,(x-prevYaw||0)*135*shutter,((y-prevPitch||0)*135+(phase-prevPhase||0)*(i===0?310:85))*shutter)
+   else render.render(scene,camera)
    prevYaw=x;prevPitch=y;prevPhase=phase
   }else render.render(scene,camera)
+  const unsettled=Math.abs(aim-angle)+Math.abs(look-tilt)+Math.abs(goal-k)+(i>=4?Math.abs((manual??1-arrival)-reading):0)
+  if(!reduced.matches&&unsettled>.002)run()
+  if(direct)return
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(render.domElement,0,0,canvas.width,canvas.height)
  }
 
@@ -267,13 +298,45 @@ function home(){
  if(i>=4){
   button.setAttribute('aria-valuenow','100')
 
-  button.append(canvas)
- }else button.append(canvas,tip)
- img.replaceWith(button);watch.observe(button);draw.button=button;tasks.push(draw)
+ }
+ img.replaceWith(button)
+ button.append(direct?img:canvas)
+ if(i<4)button.append(tip)
+ watch.observe(button);draw.button=button;tasks.push(draw)
+ button.onpointerenter=()=>{if(direct){preferred=button;run()}}
+ button.addEventListener('focus',()=>{preferred=button;run()})
+ button.addEventListener('pointerdown',()=>{preferred=button;run()})
+ if(i===5)setInterval(()=>{if(button.active&&!document.hidden&&!reduced.matches&&(!direct||owner===button))run()},1000)
 }
-let raf=0
+let raf=0,preferred=null
 function run(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)}
-function frame(now){raf=0;for(const draw of tasks)draw(now);if(!reduced.matches&&tasks.some(draw=>draw.button.active))run()}
+function frame(now){
+ raf=0
+ if(document.hidden||flinging)return
+ if(!direct){for(const draw of tasks)draw(now);return}
+ // Keep the GL surface on the most relevant model. No per-frame GPU-to-CPU copy.
+ let nearest=null,best=Infinity
+ for(const draw of tasks){
+  const button=draw.button
+  if(!button.active)continue
+  const rect=button.getBoundingClientRect()
+  const distance=button===preferred?-1:Math.abs(rect.top+rect.height*.5-innerHeight*.5)
+  if(distance<best){nearest=draw;best=distance}
+ }
+ if(nearest)nearest(now)
+}
+addEventListener('scroll',()=>{
+ preferred=null
+ const now=performance.now(),dy=Math.abs(scrollY-lastY)
+ const fast=dy>Math.max(30,Math.min(75,now-lastScroll)*1.55)
+ lastScroll=now;lastY=scrollY
+ flinging=fast||(!gl&&dy>0)
+ clearTimeout(settle)
+ settle=setTimeout(()=>{flinging=false;pump();run()},95)
+ if(!flinging&&(!reduced.matches||direct))run()
+},{passive:true})
+addEventListener('resize',run)
+new ResizeObserver(run).observe(document.querySelector('main'))
 document.addEventListener('visibilitychange',run)
 reduced.addEventListener('change',run)
 

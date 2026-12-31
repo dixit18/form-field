@@ -1,6 +1,6 @@
 import * as T from 'three'
 // Trace inside a convex brilliant cut using the planes of its crown, girdle and pavilion.
-export function crystal(){
+export function crystal(compact=false){
  return new T.ShaderMaterial({
  uniforms:{body:{value:new T.Color(0x16cb91)}},
  vertexShader:`
@@ -40,7 +40,7 @@ export function crystal(){
   vec3 energy=vec3(1.),light=vec3(0.);
   float fresnel=.028+.75*pow(1.-abs(dot(n,v)),5.);
   vec3 sheen=room(turn*reflect(v,n))*fresnel;
-  for(int bounce=0;bounce<5;bounce++){
+  for(int bounce=0;bounce<${compact?3:5};bounce++){
    float t=1000.;vec3 hit=vec3(0.);
    plane(p,d,vec3(0.,1.,0.),.44,t,hit);
    for(int j=0;j<12;j++){

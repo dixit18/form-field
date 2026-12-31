@@ -7,13 +7,13 @@
  const start=performance.now()
  let frame=0
  function draw(){
-   const progress=Math.min(1,(performance.now()-start)/510)
+   const progress=Math.min(1,(performance.now()-start)/205)
    pre.textContent=logo.replace(/#/g,(_,i)=>i%26<progress*25?'#':'.:+*/'[Math.floor(Math.random()*5)])
    if(progress<1)frame=requestAnimationFrame(draw)
  }
  if(!reduce)draw()
  const images=[...(document.querySelector("#dust")?[Object.assign(new Image(),{src:"portrait.webp"})]:[]),...document.querySelectorAll('#sky img,#ring .art')]
- Promise.race([Promise.allSettled([wait(reduce?0:540),document.fonts.ready,...images.map(im=>im.decode())]),wait(1500)]).then(async()=>{
+ Promise.race([Promise.allSettled([wait(reduce?0:220),document.fonts.ready,...images.map(im=>im.decode())]),wait(1500)]).then(async()=>{
    clearTimeout(window.guard)
    cancelAnimationFrame(frame)
    if(!cover.isConnected)return
