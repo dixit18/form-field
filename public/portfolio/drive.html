@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Dusk Run · Dixit Parmar</title>
+<style>
+@font-face{font-family:Inter;src:url(inter.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#09102a;color:white;font:500 15px Inter,Arial,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(#06091c99,transparent 23%,transparent 66%,#02061899)}
+a,button{color:inherit;text-decoration:none;cursor:pointer;font:inherit;border:0;touch-action:none}button,a{padding:12px 17px;border-radius:40px;background:#0b112a99;box-shadow:inset 0 0 0 1px #ffffff47;backdrop-filter:blur(10px)}
+button:hover,a:hover,button.active{background:#435688aa}
+nav,footer,#score{position:fixed;left:4vw;right:4vw;display:flex;align-items:center;gap:10px}nav{top:max(4vh,env(safe-area-inset-top))}a{margin-right:auto}
+footer{bottom:max(5vh,env(safe-area-inset-bottom));justify-content:center}
+main{position:fixed;top:15%;width:100%;text-align:center;text-shadow:0 2px 10px #1d123bbd;pointer-events:none}
+h1{margin:.045em 0;font-size:min(14vw,13vh);font-weight:760;letter-spacing:-.085em;line-height:1.1}
+small,#score{font:600 12px Inter,Arial;letter-spacing:.15em;text-transform:uppercase}
+#start{background:#fff;color:#0a1022;font-size:18px;font-weight:620;min-width:188px;padding:18px 28px}
+#score{top:15%;justify-content:space-between;text-shadow:0 2px 6px #000}
+#controls{display:flex;justify-content:space-between;width:100%}#controls button{width:78px;height:68px;font-size:30px}
+#hint{margin:10px auto;width:fit-content;padding:8px 15px;background:#120f306b;border-radius:20px;font-size:clamp(13px,1.6vw,18px);max-width:90%;text-wrap:balance}
+[hidden]{display:none!important}
+@media(max-width:600px){nav{font-size:13px;gap:5px}nav>*{padding:12px}main{top:19%}#score{font-size:10px}}
+@media(max-height:520px){main{top:18%}h1{font-size:10vh}#hint{margin:4px auto}nav{font-size:12px}nav>*{padding:8px 14px}#score{top:19%}#start{padding:12px 24px;font-size:15px}footer{bottom:3vh}#controls button{height:54px}}
+</style></head>
+<body><nav><a href="./#play">← Portfolio</a><button id="weather" aria-pressed="true">Rain on</button><button id="shuffle">New route</button></nav>
+<main id="menu"><small id="label">Dixit Parmar · Driving experiment</small><h1 id="title">Dusk Run</h1><p id="hint">Building the mountain pass…</p></main>
+<div id="score" hidden><span id="progress"></span><span id="speed"></span></div>
+<footer><button id="start" hidden>Start drive ↗</button><div id="controls" hidden><button id="left" aria-label="Steer left">←</button><button id="brake">Brake</button><button id="right" aria-label="Steer right">→</button></div></footer>
+<script src="drive.js" defer></script>
+</body></html>
