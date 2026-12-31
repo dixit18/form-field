@@ -20,13 +20,68 @@ const photo=new Image()
 photo.src='portrait.webp'
 function measure(){
  w=canvas.clientWidth;h=canvas.clientHeight;H=$('#intro').offsetHeight;mobile=w<761
- dpr=Math.min(devicePixelRatio,gl?(mobile?1.65:1.45):1)
+ dpr=Math.min(devicePixelRatio,gl?(mobile?1.5:1.35):1)
  canvas.width=w*dpr;canvas.height=h*dpr
  if(gl)gl.viewport(0,0,canvas.width,canvas.height)
  contact=$('#contact').offsetTop
  sceneCenters=[...document.querySelectorAll('.stage,.workmodel,#jewel')].filter(el=>el.offsetWidth).map(el=>{let r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+scrollY+r.height*.46,el.dataset.model,r.width]})
  wake()
 }
+// Integrate light through two slices of a noisy volume once, then move them
+// independently. This leaves the GPU available for the interactive portrait.
+const haze=[]
+function atmosphere(){
+ const n=208,field=new Float32Array(32**3)
+ let seed=854
+ for(let i=0;i<field.length;i++)field[i]=(seed=Math.imul(seed,16807)>>>0)/4294967296
+ function noise(x,y,z){
+  const a=x|0,b=y|0,c=z|0,u=x-a,v=y-b,r=z-c
+  const row=(j,k)=>{
+   const i=((j&31)<<5)+((k&31)<<10)
+   return field[i+(a&31)]*(1-u)+field[i+((a+1)&31)]*u
+  }
+  return (row(b,c)*(1-v)+row(b+1,c)*v)*(1-r)+(row(b,c+1)*(1-v)+row(b+1,c+1)*v)*r
+ }
+ for(let layer=0;layer<2;layer++){
+  const sheet=document.createElement('canvas')
+  sheet.width=sheet.height=n
+  sheet.style.cssText='position:fixed;left:-8%;top:-9%;width:116%;height:118lvh;pointer-events:none;mix-blend-mode:screen'
+  sheet.setAttribute('aria-hidden','true')
+  const g=sheet.getContext('2d'),data=g.createImageData(n,n)
+  for(let j=0;j<n*n;j++){
+   const x=j%n/n-.5,y=(j/n|0)/n
+   let light=0,T=1
+   for(let i=0;i<12;i++){
+    const z=(i+12*layer)/24-.5,X=x*(1+z*.46),Y=y*(1+z*.46)
+    const density=.066*noise(9+X*8,4+Y*6,8+z*7)*noise(15+X*23,14+Y*15,17+z*19)
+    const a=(X+.215)/(Y+.24)
+    const beam=Math.exp(-((a-.28)**2)*22)+.7*Math.exp(-((a-.66)**2)*106)+.8*Math.exp(-((a+.02)**2)*120)
+    const falloff=Math.exp(-((z-.07)**2)*16-4*Y*Y)
+    light+=T*density*falloff*(.34+beam*2.6)
+    T*=1-density
+   }
+   data.data.set([39,103,255,Math.min(155,light*530)*Math.min(1,y*8)*Math.max(0,1-y*y)],j*4)
+  }
+  g.putImageData(data,0,0);canvas.before(sheet);haze.push(sheet)
+ }
+}
+// The drifting points carry momentum after the pointer moves away.
+let velocity
+function drift(dt,t){
+ if(!velocity)velocity=new Float32Array(stars*2)
+ const step=Math.min(.04,dt),damp=Math.exp(-step*3.4)
+ for(let i=0;i<stars;i++){
+  const j=(N-stars+i)*8,k=i*2
+  const dx=points[j]*w-px,dy=points[j+1]*h-py
+  const force=strength*760/(1100+dx*dx+dy*dy)
+  velocity[k]=velocity[k]*damp+step*((dx-dy*.65)*force*11+15*Math.sin(t+i))
+  velocity[k+1]=velocity[k+1]*damp+step*((dy+dx*.65)*force*11-10-18*points[j+7])
+  points[j]=(1+points[j]+step*velocity[k]/w)%1
+  points[j+1]=(1+points[j+1]+step*velocity[k+1]/h)%1
+ }
+ gl.bufferSubData(gl.ARRAY_BUFFER,(N-stars)*32,points,(N-stars)*8,stars*8)
+}
+
 function setup(){
  if(gl){
  program=gl.createProgram()
@@ -66,7 +121,7 @@ function setup(){
  col=vec4(cobalt,fade*(.28+.72*lum)*(.77+.22*sin(t*1.5+seed.x*21.)));
  float dotSize=mix(clamp(dims.z/430.,1.15,2.65)*(.76+.57*lum),.68+max(0.,z)*1.06,blend);
  if(seed.w>0.){
- p=mod(vec2(seed.y*.7,seed.x/6.29)*size+vec2(sin(t*.13+seed.x)*17.,seed.z*phase.w*90.+t*2.)+mouse.zw*seed.z*15.,size);
+ p=mod(face.xy*size+vec2(sin(t*.13+seed.x)*17.,seed.z*phase.w*90.+t*2.)+mouse.zw*seed.z*15.,size);
  dotSize=seed.w*1.8+.4;col=vec4(.42,.63,1.,.15+.55*seed.w*seed.w);
  }
  gl_Position=vec4(p/size*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);gl_PointSize=dotSize*dims.w;
@@ -101,8 +156,8 @@ function build(){
   for(let k=0;k<8;k++){const v=all[i+k];all[i+k]=all[j+k];all[j+k]=v}
  }
  stars=mobile?350:880
- for(let i=0;i<stars;i++)all.push(0,0,0,0,rand()*6.28,rand()*1.42,rand()-.5,rand())
- points=new Float32Array(all);N=points.length/8;setup();wake()
+ for(let i=0;i<stars;i++)all.push(rand(),rand(),0,0,rand()*6.28,rand()*1.42,rand()-.5,rand())
+ points=new Float32Array(all);N=points.length/8;setup();wake();setTimeout(()=>{atmosphere();wake()},200)
 }
 function cpu(t,m,s,X,Y,R,F,S,progress){
  ctx.clearRect(0,0,w,h)
@@ -142,7 +197,7 @@ function frame(now){
  let t=still?0:(now-first)*.001,f=still?1:1-Math.exp(-dt*17)
  strength+=(pressed-strength)*f;scroll+=(scrollY-scroll)*f;tx+=(aimX-tx)*f;ty+=(aimY-ty)*f
  let progress=scroll/H,end=clamp((contact-scroll)/H),m=ease(Math.min(clamp(progress*1.18),end)),s=still?0:1-ease(clamp(t/.99))
- const S=Math.min(w*(mobile?2.02:1.07),H*(mobile?1.14:1.12))*(1-.24*(1-end))
+ const S=Math.min(w*(mobile?2.02:1.07),H*(mobile?1.14:.96))*(1-.24*(1-end))
  let F=H*(mobile?.46:.45)-H*.112*(1-end)
  if(still){s=0;m=m>.5?1:0}
  let X=w/2,Y=H*.48,R=Math.min(w*.42,H*.48)
@@ -152,13 +207,19 @@ function frame(now){
  X+=(x-X)*k;Y+=(y-scroll-Y)*k;R+=((kind?width*.39:mobile?w*.38:w*.22)-R)*k
  if(kind&&k>weight){weight=k;wave=kind==='watch'||kind==='count'?1:0}
  }
+ haze.forEach((el,i)=>{
+  const opacity=(1-m)*.88+.12
+  el.style.opacity=opacity
+  el.style.transform='translate3d('+((tx*.068+.018*Math.sin(t*.29))*(i?1:-1)*100)+'%,'+((ty*.08+.013*Math.cos(t*.36))*(i?1:-1)*100)+'%,0)'
+ })
  if(gl){
+ if(!still)drift(dt,t)
  gl.uniform3f(gl.getUniformLocation(program,'shift'),weight,wave,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(gl.getUniformLocation(program,"power"),strength)
  gl.uniform4f(gl.getUniformLocation(program,'dims'),w,h,S,dpr/Math.sqrt(quality))
  gl.uniform4f(gl.getUniformLocation(program,'phase'),t,m,s,progress)
  gl.uniform4f(gl.getUniformLocation(program,'mouse'),px,py,tx,ty)
  gl.uniform4f(gl.getUniformLocation(program,'focus'),X,Y,R,F)
- gl.drawArrays(gl.POINTS,0,Math.floor((N-stars)*quality))
+ gl.drawArrays(gl.POINTS,0,Math.floor((N-stars)*quality*(1-.55*m)))
  gl.drawArrays(gl.POINTS,N-stars,stars)
  }else cpu(t,m,s,X,Y,R,F,S,progress)
  if(orbitVisible)badges.forEach((el,i)=>{
@@ -182,3 +243,4 @@ document.addEventListener('visibilitychange',wake);reduce.addEventListener('chan
 new ResizeObserver(measure).observe($('main'));new ResizeObserver(measure).observe(canvas)
 measure();photo.decode().then(build).catch(()=>{canvas.style.background='center 20% / auto 60% no-repeat url(portrait.webp)';canvas.style.opacity=.24})
 })()
+

@@ -1,3 +1,4 @@
+import {finish,lens} from './finish.js'
 import {crystal} from './crystal.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -38,8 +39,12 @@ function studio(scene){
    const warm=strip(.735,.61,.157,.21,.46,3.8)+strip(.31,.34,.08,.25,-.48,2.7)
    const cold=strip(.19,.62,.038,.29,.12,7)+strip(.85,.39,.021,.27,-.17,6.4)
    const edge=strip(.53,.74,.28,.056,.04,4.4)+strip(.41,.5,.018,.15,0,3.5)
+   // Equirectangular HDR sky with a warm sun, blue zenith and a studio fill.
+   const elev=(v-.5)*pi,az=(u-.5)*2*pi
+   const sun=Math.max(0,cos(elev)*cos(.32)*cos(az-1.43)+sin(elev)*sin(.32))
+   const horizon=Math.exp(-Math.abs(elev)*8)
    const a=.008+.19*Math.pow(Math.abs(2*v-1),3)+.14*Math.exp(-Math.pow((v-.28)*16,2))
-   for(let i=0;i<4;i++)map[j+i]=T.DataUtils.toHalfFloat(i===3?1:a+edge+warm*(1-.07*i)+cold*(.77+.123*i))
+   for(let i=0;i<4;i++)map[j+i]=T.DataUtils.toHalfFloat(i===3?1:a+(.13+.15*i)*Math.max(0,sin(elev))+(.72-.14*i)*horizon+(1-.23*i)*(28*sun**420+.86*sun**18)+edge+warm*(1-.07*i)+cold*(.77+.123*i))
   }
   let texture=new T.DataTexture(map,w,h,T.RGBAFormat,T.HalfFloatType)
   texture.mapping=T.EquirectangularReflectionMapping;texture.needsUpdate=true
@@ -80,8 +85,9 @@ async function load(name){
 }
 home()
 function home(){
- const size=innerWidth<700?720:900
+ const size=innerWidth<700?504:810
  render.setSize(size,size*680/900,false)
+ const shoot=gl&&lens(render,surface.width,surface.height)
  const tasks=[]
  const watch=new IntersectionObserver(entries=>entries.forEach(e=>{e.target.active=e.isIntersecting;run()}))
  const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.42,.36,6.38,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
@@ -96,6 +102,8 @@ function home(){
  const [name,yaw,pitch,width,label]=configs[i]
  const model=await load(name),scene=new T.Scene(),root=group(scene),rig=group(root)
  rig.add(model);studio(scene)
+ const simulate=gl&&finish(model,i)
+ let prevYaw,prevPitch,prevPhase
  const get=n=>model.getObjectByName(n),jet=get('jet')
 
  if(i>=4)scene.environmentIntensity=1.09
@@ -142,7 +150,7 @@ function home(){
  let camera=new T.PerspectiveCamera(24,900/680,.1,70)
  camera.position.z=width/(2*camera.aspect*Math.tan(pi/15))
  const button=document.createElement(i>=4?'div':'button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
- button.className='playground';canvas.width=900;canvas.height=680
+ button.className='playground';canvas.width=size;canvas.height=Math.floor(size*680/900)
  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate.')
  const ctx=canvas.getContext('2d')
  const updateTip=()=>tip.textContent='Drag to rotate   ·   tap to '+(i===1&&goal===0?'open the book':label.toLowerCase())
@@ -166,7 +174,7 @@ function home(){
  button.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();aim+=e.key==='ArrowRight'?.35:e.key==='ArrowLeft'?-.35:0;look+=e.key==='ArrowUp'?-.18:e.key==='ArrowDown'?.18:0;run()}}
  function draw(now){
   if(!button.active)return
-  if(!reduced.matches&&now-old<(gl?15:39)&&!drag)return
+  if(!reduced.matches&&now-old<(gl?(i>0&&i<4?32:15):39)&&!drag)return
   let dt=Math.min((now-old)*.001,.05);old=now
   if(!reduced.matches)t+=dt
   const f=reduced.matches?1:1-Math.exp(-dt*15)
@@ -186,8 +194,14 @@ function home(){
   const extra=Math.max(0,Math.abs(tilt)-(i>=4?.83:.39))
   const sideways=i===0?Math.abs(sin(angle)):0
   root.scale.setScalar((1-.21*spin)/(1+.39*extra+.16*sideways))
-  render.render(scene,camera)
-  ctx.clearRect(0,0,900,680);ctx.drawImage(render.domElement,0,0,900,680)
+  if(gl){
+   simulate(t,dt,phase,reduced.matches)
+   const x=rig.rotation.y,y=root.rotation.x
+   const shutter=reduced.matches||prevYaw==null?0:.012/Math.max(.008,dt)
+   shoot(scene,camera,(x-prevYaw||0)*135*shutter,((y-prevPitch||0)*135+(phase-prevPhase||0)*(i===0?310:85))*shutter)
+   prevYaw=x;prevPitch=y;prevPhase=phase
+  }else render.render(scene,camera)
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(render.domElement,0,0,canvas.width,canvas.height)
  }
 
  if(i>=4)button.dataset.model=name
