@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Tileable, multi-scale surface. Pack occlusion, roughness and relief together.
 let maps
-function surfaceMaps(){
+export function surfaceMaps(){
  const n=256, heights=new Float32Array(n*n)
  let seed=45
  for(let size=8;size<=256;size*=2){

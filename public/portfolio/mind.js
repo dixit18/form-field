@@ -157,7 +157,7 @@ function build(){
  }
  stars=mobile?350:880
  for(let i=0;i<stars;i++)all.push(rand(),rand(),0,0,rand()*6.28,rand()*1.42,rand()-.5,rand())
- points=new Float32Array(all);N=points.length/8;setup();wake();setTimeout(()=>{atmosphere();wake()},200)
+ points=new Float32Array(all);N=points.length/8;setup();wake();setTimeout(()=>{if(!document.documentElement.classList.contains("live"))atmosphere();wake()},1400)
 }
 function cpu(t,m,s,X,Y,R,F,S,progress){
  ctx.clearRect(0,0,w,h)
@@ -171,7 +171,7 @@ function cpu(t,m,s,X,Y,R,F,S,progress){
  let b=(1+s*4+m)*(1-mix)
  x=w/2*(1-mix)+(x+dx*k+s*q*w)*b+(X+Math.cos(a)*r*R)*mix
  y=F*(1-mix)+(y+dy*k+s*(r-.8)*h)*b+(Y+(Math.sin(a)*r*.35+q*.19)*R)*mix
- let d=Math.max(1.5,S/430)*(.76+.66*l)*(1-.55*m)
+ let d=Math.max(1.5,S/430)*(.76+.66*l)*(1-.78*m)
  if(star){x=r*w*.7;y=(points[i+4]/6.29*h+h+progress*q*90)%h;d=1+star;l=star}
  ctx.fillStyle=palette[Math.floor(l*5)]
  ctx.globalAlpha=star?.4:(.20+.34*l)*(1-.68*m)*(1-s*.75)
@@ -186,7 +186,7 @@ function frame(now){
  if(document.documentElement.classList.contains('boot')){wake();return}
  if(!first){first=now;scroll=scrollY}
  const still=reduce.matches,dt=Math.min(.09,(now-previous)/1000)
- if(!gl&&!still&&dt<.032){wake();return}
+ if(!still&&dt<(!gl?.032:.015)){wake();return}
  previous=now
  if(!still&&gl&&now-first>900){
   late=dt>.031?late+1:0;fast=dt<.019?fast+1:0
@@ -195,9 +195,9 @@ function frame(now){
  }
  if(still){strength=0;tx=0;ty=0}
  let t=still?0:(now-first)*.001,f=still?1:1-Math.exp(-dt*17)
- strength+=(pressed-strength)*f;scroll+=(scrollY-scroll)*f;tx+=(aimX-tx)*f;ty+=(aimY-ty)*f
+ strength+=(pressed-strength)*f;scroll+=(scrollY-scroll)*f;scroll=Math.max(scrollY-H*.08,Math.min(scrollY+H*.08,scroll));tx+=(aimX-tx)*f;ty+=(aimY-ty)*f
  let progress=scroll/H,end=clamp((contact-scroll)/H),m=ease(Math.min(clamp(progress*1.18),end)),s=still?0:1-ease(clamp(t/.99))
- const S=Math.min(w*(mobile?2.02:1.07),H*(mobile?1.14:.96))*(1-.24*(1-end))
+ const S=Math.min(w*(mobile?1.72:1.07),H*(mobile?1.14:.96))*(1-.24*(1-end))
  let F=H*(mobile?.46:.45)-H*.112*(1-end)
  if(still){s=0;m=m>.5?1:0}
  let X=w/2,Y=H*.48,R=Math.min(w*.42,H*.48)
@@ -219,7 +219,7 @@ function frame(now){
  gl.uniform4f(gl.getUniformLocation(program,'phase'),t,m,s,progress)
  gl.uniform4f(gl.getUniformLocation(program,'mouse'),px,py,tx,ty)
  gl.uniform4f(gl.getUniformLocation(program,'focus'),X,Y,R,F)
- gl.drawArrays(gl.POINTS,0,Math.floor((N-stars)*quality*(1-.55*m)))
+ gl.drawArrays(gl.POINTS,0,Math.floor((N-stars)*quality*(1-.78*m)))
  gl.drawArrays(gl.POINTS,N-stars,stars)
  }else cpu(t,m,s,X,Y,R,F,S,progress)
  if(orbitVisible)badges.forEach((el,i)=>{

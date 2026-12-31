@@ -1,3 +1,4 @@
+import {landscape} from './landscape.js'
 import {finish,lens} from './finish.js'
 import {crystal} from './crystal.js'
 import * as T from 'three'
@@ -84,8 +85,9 @@ async function load(name){
  return scene
 }
 home()
+if(gl)landscape(reduced)
 function home(){
- const size=innerWidth<700?504:810
+ const size=innerWidth<700?464:740
  render.setSize(size,size*680/900,false)
  const shoot=gl&&lens(render,surface.width,surface.height)
  const tasks=[]
@@ -149,7 +151,7 @@ function home(){
  add(scene,new T.DirectionalLight(0xfff7fa,1.65),4,3,-5)
  let camera=new T.PerspectiveCamera(24,900/680,.1,70)
  camera.position.z=width/(2*camera.aspect*Math.tan(pi/15))
- const button=document.createElement(i>=4?'div':'button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
+ const button=document.createElement('button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
  button.className='playground';canvas.width=size;canvas.height=Math.floor(size*680/900)
  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate.')
  const ctx=canvas.getContext('2d')
@@ -158,7 +160,8 @@ function home(){
  updateTip()
  function act(){
 
-   if(!i){if(reduced.matches)aim+=pi/2;else {goal=Math.floor(k)+1;aim=yaw;look=pitch}}else goal=1-goal
+   if(i===5||i===6||i===7&&goal){aim+=pi*.5}else if(!i){if(reduced.matches)aim+=pi/2;else {goal=Math.floor(k)+1;aim=yaw;look=pitch}}else goal=1-goal
+   if(i===7&&goal){k=0}
    if(i===4)button.setAttribute('aria-pressed',String(!!goal));updateTip();run()
  }
  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,aim,look]}
@@ -174,7 +177,7 @@ function home(){
  button.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();aim+=e.key==='ArrowRight'?.35:e.key==='ArrowLeft'?-.35:0;look+=e.key==='ArrowUp'?-.18:e.key==='ArrowDown'?.18:0;run()}}
  function draw(now){
   if(!button.active)return
-  if(!reduced.matches&&now-old<(gl?(i>0&&i<4?32:15):39)&&!drag)return
+  if(!reduced.matches&&now-old<(gl?(drag?15:31):39)&&!drag)return
   let dt=Math.min((now-old)*.001,.05);old=now
   if(!reduced.matches)t+=dt
   const f=reduced.matches?1:1-Math.exp(-dt*15)
@@ -182,13 +185,18 @@ function home(){
   angle+=(aim-angle)*f;tilt+=(look-tilt)*f
   k+=Math.sign(goal-k)*Math.min(Math.abs(goal-k),reduced.matches?100:dt*(i===0?.92:1.44))
   const a=Math.floor(k),b=k-a,phase=a+b*b*(3-2*b)
-  animate(t,i===7?1:phase)
+  
   const rect=button.getBoundingClientRect(),scroll=reduced.matches?0:(rect.top+rect.height/2-innerHeight/2)/innerHeight
-  root.rotation.x=tilt+.12*scroll;rig.rotation.y=angle+.25*scroll+.042*sin(t)
+  const reveal=T.MathUtils.smoothstep(scroll,0,.62)
+  const sweep=i===7?(goal?phase:1-reveal):i===1?phase*(1-reveal*.92):i===4?Math.max(phase,reveal):phase
+  animate(t,sweep)
+  root.rotation.x=tilt+.24*scroll;rig.rotation.y=angle+.93*scroll+.042*sin(t)
+  if(i===3)get('city').rotation.y+=scroll*.84
+  if(i===2)get('knight').position.y+=reveal*.73
   root.position.y=i===0?-.13:i===1?-.36:i===2?.23:0
   if(i>=4){
    root.rotation.x=tilt+.09*scroll
-   rig.rotation.y=angle+.44*scroll+.16*sin(t*.57)
+   rig.rotation.y=angle+1.26*scroll+.16*sin(t*.57)
   }
   const spin=i===0?Math.abs(sin(phase*pi)):0
   const extra=Math.max(0,Math.abs(tilt)-(i>=4?.83:.39))
@@ -206,8 +214,8 @@ function home(){
 
  if(i>=4)button.dataset.model=name
  if(i>=4){
-  button.removeAttribute('aria-label')
-  button.onpointerdown=button.onpointermove=button.onpointerup=button.onkeydown=button.onclick=null
+  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate. Press to animate.')
+
   button.append(canvas)
  }else button.append(canvas,tip)
  img.replaceWith(button);watch.observe(button);draw.button=button;tasks.push(draw)
@@ -219,4 +227,3 @@ document.addEventListener('visibilitychange',run)
 reduced.addEventListener('change',run)
 
 }
-
