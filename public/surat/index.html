@@ -38,7 +38,7 @@ body{font-family:system-ui,sans-serif}#loading{background:radial-gradient(ellips
 <div><button id=compare>Bypass adjustments</button><button id=resetFX>Reset</button></div>
 </section>
 <footer><div id=routeBar hidden><button id=reverse>⇄ Reverse</button> <input type=range min=0 max=1 step=.0001 id=meter value=0 aria-label="Journey position"> &nbsp; <span id=remaining></span></div><div id=hint>Drag to orbit · Scroll or pinch to zoom · Choose Explore for free movement</div><nav><button class=on>Bridge</button><button>Adajan</button><button>Athwa</button><button>Ride across</button><button>Explore</button><button id=walk>Street</button></nav>
-<aside><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://sites.research.google/open-buildings/">Google Open Buildings</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="https://polyhaven.com">Poly Haven</a> · Estimated architecture</aside></footer>
+<aside><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://sites.research.google/open-buildings/">Google Open Buildings</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="https://polyhaven.com">Poly Haven</a> · <a target="_blank" href="https://mint.gg/free-3d-models/collection/india">Mint CC0</a> · Estimated architecture</aside></footer>
 <div id=pads><div><button data-k=a>←</button><button data-k=d>→</button><button data-k=q>Down</button><button data-k=e>Up</button></div><div><button data-k=w>Forward</button><button data-k=s>Reverse</button><button id=fast>Fast</button><button id=level>Recenter</button></div></div>
 <dialog id=mapbox><button id=exit>✕</button><input id=query placeholder="Search a place, road or latitude, longitude" autocomplete=off><div id=routeChoice><button class=on id=fly>Fly to pin</button><button id=follow>Follow roads</button></div><svg id=chart viewBox="-7000 -7450 16200 16200" xmlns="http://www.w3.org/2000/svg"></svg><p><span id=routeMsg>Tap the map or pick a result. The red dot marks your position.</span></p><div id=results></div></dialog>
 <canvas id=radar width=256 height=256 aria-label="Open map"></canvas><div id=loading><div>Surat<small id=pct>Loading the Tapi…</small></div></div>
@@ -47,7 +47,7 @@ const $=s=>document.getElementById(s)
 async function unpack(s){
  let parts=await Promise.all(s.split(',').map(async file=>{
  let r=await fetch(new URL(file,document.baseURI));if(!r.ok)throw Error('Missing '+file)
- let data=await r.arrayBuffer();loaded+=data.byteLength;progress();return data
+ let data=file.endsWith('.txt')?Uint8Array.from(atob(await r.text()),ch=>ch.charCodeAt(0)).buffer:await r.arrayBuffer();loaded+=data.byteLength;progress();return data
  }))
  return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
@@ -55,7 +55,7 @@ let loaded=0
 function progress(){document.getElementById('pct').textContent=loaded>10300000?'Building the skyline…':(loaded/1000000).toFixed(1)+' MB loaded'}
 async function start(){
 const decode=b=>new TextDecoder().decode(b)
-const [lib,bin,map,blocks,names,...pics]=await Promise.all(['8df275351c41fd5.bin','2a8aa3f8c0e64a2.bin','1dbd9f5314bcc33.bin,386101ea92654a8.bin','144245e6e8a5fb2.bin,5fc472715c3111a.bin,544fc1b39ccd880.bin,f51739d72fd0483.bin,97bfbfce9f5051d.bin,78cd7f65565493f.bin,dd754081ccd1ab1.bin,e3084e7eb6df102.bin,d7f20419fb4b3ca.bin,795aa5491deb2fb.bin,d6c65ce30cb96a2.bin,d7d6058b8c326ea.bin,9ed1ea2598c1813.bin,6ea898110c859ce.bin','35cc950940a61b2.bin','eb6e8900f650886.bin,790dfacb7161c7e.bin','f5a68ba3dd1425a.bin,f6e96d47b1d419f.bin','47c8a88f934d349.bin,9b99f7ac48d56ff.bin','cc993891280e5f6.bin,4046c2cf3d554e8.bin,71e4636f5354788.bin','753f09134c15bd4.bin','5ad59fc1666de97.bin','0a9d881e9ae5659.bin','258995cdba410e9.bin','5e9bd6ec5ed7cb3.bin','67dc1a8ae446646.bin','33ec413102658e8.bin','bc49043665e8b81.bin'].map(unpack))
+const [lib,bin,map,blocks,names,mint,...pics]=await Promise.all(['8df275351c41fd5.bin','2a8aa3f8c0e64a2.bin','1dbd9f5314bcc33.bin,386101ea92654a8.bin','144245e6e8a5fb2.bin,5fc472715c3111a.bin,544fc1b39ccd880.bin,f51739d72fd0483.bin,97bfbfce9f5051d.bin,78cd7f65565493f.bin,dd754081ccd1ab1.bin,e3084e7eb6df102.bin,d7f20419fb4b3ca.bin,795aa5491deb2fb.bin,d6c65ce30cb96a2.bin,d7d6058b8c326ea.bin,9ed1ea2598c1813.bin,6ea898110c859ce.bin','35cc950940a61b2.bin','caba72a90dae928.bin.txt,f7ccaf9fed06231.bin.txt,4667d28a4ac4f00.bin.txt','eb6e8900f650886.bin,790dfacb7161c7e.bin','f5a68ba3dd1425a.bin,f6e96d47b1d419f.bin','47c8a88f934d349.bin,9b99f7ac48d56ff.bin','cc993891280e5f6.bin,4046c2cf3d554e8.bin,71e4636f5354788.bin','753f09134c15bd4.bin','5ad59fc1666de97.bin','0a9d881e9ae5659.bin','258995cdba410e9.bin','5e9bd6ec5ed7cb3.bin','67dc1a8ae446646.bin','33ec413102658e8.bin','bc49043665e8b81.bin'].map(unpack))
 let script=document.createElement('script');script.textContent=decode(lib);document.head.append(script)
 const T=THREE,E=(await WebAssembly.instantiate(bin)).instance.exports;E.__wasm_call_ctors()
 const [water,parks,roads]=JSON.parse(decode(map)),B=new Int16Array(blocks),places=JSON.parse(decode(names))
@@ -175,6 +175,31 @@ let cube=new T.BoxGeometry, obj=new T.Object3D
 function batch(n,g=cube,m=mat(0xffffff)){let b=new T.InstancedMesh(g,m,n);b.count=0;b.frustumCulled=false;scene.add(b);return b}
 function put(b,x,y,z,w,h,l,a,c){
 obj.position.set(x,y,z);obj.scale.set(w,h,l);obj.rotation.set(0,a,0);obj.updateMatrix();b.setMatrixAt(b.count,obj.matrix);if(c!=null)b.setColorAt(b.count,new T.Color(c));b.count++}
+// CC0 Indian models from Mint. Normalized XYZ and UV packed to 16-bit.
+const bytesOf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
+const assets=await Promise.all(JSON.parse(decode(mint)).map(async ([vert,norm,idx,webp],i)=>{
+ const g=new T.BufferGeometry(),v=new Int16Array(bytesOf(vert)),xyz=[],uv=[]
+ for(let j=0;j<v.length;j+=5){
+  xyz.push(v[j]/30000,v[j+1]/30000,v[j+2]/30000)
+  uv.push(v[j+3]/30000,v[j+4]/30000)
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytesOf(norm)),3,true))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(new T.BufferAttribute(new Uint16Array(bytesOf(idx)),1))
+ const map=await new T.TextureLoader().loadAsync('data:image/webp;base64,'+webp)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ const m=new T.MeshPhysicalMaterial({map,roughness:.79,side:T.DoubleSide})
+ return [g,m]
+}))
+
+const fleet={}
+for(let i of [0,2,5]){
+ let b=fleet[i]=batch(16,...assets[i])
+ b.material.roughness=.46;b.material.clearcoat=1;b.material.clearcoatRoughness=.19
+ b.castShadow=b.receiveShadow=true;b.layers.enable(2)
+}
+const imported=Object.values(fleet)
 let seed=37,rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
 let facade=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:cement})
 facade.onBeforeCompile=s=>{
@@ -233,6 +258,7 @@ for(let i=0;i<B.length;){
  tiles.push({x:x*320+160,z:z*320+160,n,off,lod:0})
 }
 function bake(t,lod){
+ let localModels={1:[],3:[],4:[],6:[]},localCount=0
  t.walls=lod===3?[]:null;let pos=[],uv=[],cols=[],idx=[],i=t.off;seed=t.off+33;let roofs=[],trim=[]
  for(let k=0;k<t.n;k++){
  let n=B[i++],area=B[i++],r=rand(),c=palette[Math.floor(rand()*palette.length)]
@@ -244,6 +270,22 @@ function bake(t,lod){
  let xx=points.map(p=>p.x),zz=points.map(p=>p.y)
  t.walls.push([Math.min(...xx),Math.max(...xx),Math.min(...zz),Math.max(...zz),h,points])
  }
+ if(lod===3&&area>=58&&localCount<15){
+  let fit=fitPlot(points,area,h,t.off+k)
+  if(fit){
+   let {x,z,w,l,a,gap,key,kind}=fit
+   let tint=[0xffffff,0xf3e9d1,0xd7e4eb,0xffdfca][key%4]
+   localModels[kind].push([x,.01,z,w,fit.h,l,a,tint]);localCount++
+   if(gap>2.55&&gap<8&&key%3===1){
+    let u=Math.sin(a),v=Math.cos(a),off=l*.5+1.15
+    let stall=key%2?6:3
+    localModels[stall].push([x+off*u,.03,z+off*v,stall===6?2.6:3.5,stall===6?2.55:3.2,2,a,0xffffff])
+   }
+   t.walls[t.walls.length-1][4]=fit.h
+   continue
+  }
+ }
+
  if(lod===3&&area>53&&r>.18){
  let m=points.reduce((s,a)=>s.add(a),new T.Vector2()).divideScalar(n)
  roofs.push([m.x,h,m.y,r])
@@ -306,6 +348,12 @@ function bake(t,lod){
  for(let [key,val,n] of [['position',pos,3],['uv',uv,2],['color',cols,3]])g.setAttribute(key,new T.Float32BufferAttribute(val,n))
  g.setIndex(idx);g.computeVertexNormals()
  let b=mesh(g,facade);b.castShadow=b.receiveShadow=lod===3;
+ for(let [id,items] of Object.entries(localModels))if(items.length){
+  let group=batch(items.length,...assets[id])
+  for(let args of items)put(group,...args)
+  group.castShadow=group.receiveShadow=group.frustumCulled=true
+  group.userData.shared=true;b.add(group)
+ }
  if(trim.length){
  let fittings=batch(trim.length)
  for(let args of trim)put(fittings,...args)
@@ -322,7 +370,7 @@ function bake(t,lod){
 }
 let lastX=1e6,lastZ=1e6,lastY=1e6,pending=[]
 function discard(b){
- b.children.forEach(m=>{m.dispose();if(m.geometry!==cube)m.geometry.dispose();m.material.dispose()})
+ b.children.forEach(m=>{m.dispose();if(m.userData.shared)return;if(m.geometry!==cube)m.geometry.dispose();m.material.dispose()})
  scene.remove(b);b.geometry.dispose()
 }
 function stream(){
@@ -476,6 +524,50 @@ function partition(b,range){
  part.receiveShadow=true;part.castShadow=b!==streets;part.frustumCulled=true;part.computeBoundingSphere();chunks.push([part,range])
  }
 }
+// Spatial index for road-facing local facades. Match rectangular footprints only.
+const roadside=new Map()
+for(const seg of street){
+ let [x,y,z,w,,l,a]=seg
+ if(y>1||w<5)continue
+ for(let j=0;j<=Math.ceil(l/36);j++){
+  let d=l*(j/Math.ceil(l/36)-.5)
+  let k=Math.floor((x+d*Math.sin(a))/50)*10000+Math.floor((z+d*Math.cos(a))/50)
+  if(!roadside.has(k))roadside.set(k,new Set())
+  roadside.get(k).add(seg)
+ }
+}
+function fitPlot(points,area,h,key){
+ if(area<58||area>580||points.length>10)return
+ let p=points.reduce((s,a)=>s.add(a),new T.Vector2()).divideScalar(points.length)
+ let nearest=1600,rx,rz,width
+ let cell=Math.floor(p.x/50)*10000+Math.floor(p.y/50)
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const [x,y,z,w,,l,a] of roadside.get(cell+i*10000+j)||[]){
+  let u=Math.sin(a),v=Math.cos(a),d=T.MathUtils.clamp((p.x-x)*u+(p.y-z)*v,-l/2,l/2)
+  let dx=x+u*d-p.x,dz=z+v*d-p.y,r=dx*dx+dz*dz
+  if(r<nearest){nearest=r;rx=dx;rz=dz;width=w}
+ }
+ if(nearest>=1600)return
+ let best=Infinity,fit
+ for(let i=0;i<points.length;i++){
+  let d=points[(i+1)%points.length].clone().sub(points[i]).normalize()
+  let a=Math.atan2(-d.y,d.x)
+  for(let j=0;j<4;j++,a+=Math.PI/2){
+   let u=Math.sin(a),v=Math.cos(a)
+   if((rx*u+rz*v)<Math.sqrt(nearest)*.82)continue
+   let xs=points.map(q=>q.x*v-q.y*u),zs=points.map(q=>q.x*u+q.y*v)
+   let w=Math.max(...xs)-Math.min(...xs),l=Math.max(...zs)-Math.min(...zs)
+   if(w*l>area*1.19||w*l>=best||w/l<.59||w/l>2.15)continue
+   let x=Math.min(...xs)+w*.5,z=Math.min(...zs)+l*.5
+   let gap=Math.sqrt(nearest)-(l+width)*.5
+   if(gap<.35||gap>14)continue
+   let kind=h>=12.8&&w>10&&l>9&&h<29?1:w>=10&&h<=10?4:-1
+   if(kind<0)continue
+   best=w*l;fit={kind,x:x*v+z*u,z:z*v-x*u,w,l,a,gap,h:kind===1?h:Math.max(6.7,h),key}
+  }
+ }
+ return fit
+}
+
 partition(curbs,670);partition(marks,540);partition(edges,670);partition(streets,2700);partition(trunks,1050);partition(trees,960)
 // Deterministic models. No dependence on the order that camera tiles load.
 function scatter(n){
@@ -720,7 +812,7 @@ function footprint(z,s,lane){
 }
 
 function vehicles(dt){
- pools.count=0
+ pools.count=0;for(let b of imported)b.count=0
  E.tapi_traffic(ptr,car.length,dt);stepSuspension(dt)
  traffic.count=wheels.count=lights.count=glass.count=shells.count=hubs.count=0
  track.forEach(({q,s,lane,paint},i)=>{
@@ -735,6 +827,19 @@ function vehicles(dt){
  obj.scale.set(w,h,l);obj.rotation.set(wheel?0:-pitchCar,a,wheel?0:roll,'YXZ');obj.updateMatrix()
  b.setMatrixAt(b.count,obj.matrix);b.setColorAt(b.count++,new T.Color(c))
  }
+ const near=p.distanceToSquared(cam.position)<(innerWidth<=740?88:128)**2
+ const kind=i%5===1?2:((q?i%31===0&&q[4]>90:i%12===3&&lane>6)?5:i%3===0?0:-1)
+ if(near&&kind>=0&&fleet[kind].count<16){
+  let [w,h,l]=kind===5?[2.52,3.46,9.3]:kind===2?[1.43,1.88,2.77]:[1.77,1.56,4.38]
+  piece(0,.015,0,w,h,l,kind===0&&i%2?0xd7dce3:0xffffff,fleet[kind])
+  if(!q)footprint(z,s,lane)
+  if(night.value||weather===2)for(let side of [-1,1]){
+   piece(w*.35*side,h*.36,-l*.48,.16,.1,l*.055,0xee1d0e,lights)
+   if(kind!==2)piece(w*.31*side,h*.36,l*.48,.18,.12,l*.06,0xffedc5,lights)
+  }
+  return
+ }
+
  if(q){piece(0,.58,0,1.8,.85,4,paint);piece(0,1.18,0,1.63,.6,2.47,0x38444c);return}
  footprint(z,s,lane)
  let auto=i%5===1
@@ -772,7 +877,7 @@ function vehicles(dt){
  }
  }
  })
- for(let b of [traffic,wheels,lights,shells,glass,hubs,pools]){if(b.count>b.instanceMatrix.count)throw Error("Traffic capacity exceeded");b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
+ for(let b of [traffic,wheels,lights,shells,glass,hubs,pools,...imported]){if(b.count>b.instanceMatrix.count)throw Error("Traffic capacity exceeded");b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
 }
 // A low resolution mirror pass draws the actual crossing and its traffic.
 for(let ob of [sky,sun,bridge,deck,rails,stays,bulbs,traffic,wheels,lights])ob.layers.enable(2)
@@ -864,7 +969,7 @@ function lighting(){
  lanterns.material.emissiveIntensity=lampPower.value*3.8
  bulbs.material.emissiveIntensity=lampPower.value*4
  lights.material.emissiveIntensity=lampPower.value*3.6
- for(let m of [traffic.material,glass.material,hubs.material,roadMat,deck.material,bridge.material,bankMaterial]){
+ for(let m of [traffic.material,glass.material,...imported.map(b=>b.material),hubs.material,roadMat,deck.material,bridge.material,bankMaterial]){
   if(m.envMap!==env.value){m.envMap=env.value;m.needsUpdate=true}m.envMapIntensity=exposure.value*(n?.09:.83)
  }
  sun.color.set([0xffbf84,0xffefd7,0x9bbcf2][phase]);sun.intensity=[3.25,2.65,.29][phase]
@@ -1179,13 +1284,26 @@ $('follow').onclick=()=>routing(true);$('fly').onclick=()=>routing(false)
 $('speed').onclick=()=>{rate=rate===1?3:rate===3?6:1;$('speed').textContent=rate+'×'}
 radar.onclick=()=>$('find').click()
 canvas.ondblclick=()=>{follow=true}
+const streetStops=[['Adajan · Chai stall',-590.057,-846.819,-.970,.242],['Athwa · Kirana',921.446,499.974,.507,.862]]
 function visit(x,z,name){
  if(!inside(x,z)){$('routeMsg').textContent='Choose a location inside the square.';return}
  if(byRoad)return startTour(x,z,name)
+ const stop=streetStops.find(p=>p[0]===name)
+ if(stop){
+  box.close();navigate(()=>{
+   select(4,name);walking=locked=true;boost=false;controls()
+   let [,,,u,v]=stop
+   const distance=6.3,side=3.8
+   pose.set([x+u*distance-v*side,2.35,z+v*distance+u*side,0,0,0])
+   yaw=Math.atan2(x-pose[0],pose[2]-z);pitch=-.155
+   hint.textContent='Illustrative streetscape · Drag to look around'
+  })
+  return
+ }
  box.close();navigate(()=>go(x,z,name))
 }
 
-places.unshift(['Cable Bridge',0,0,'Tapi River'],['Adajan',-697,-891,'District'],['Athwa',755,88,'District'])
+places.unshift(...streetStops.map(([n,x,z])=>[n,x,z,'Model preview']),['Cable Bridge',0,0,'Tapi River'],['Adajan',-697,-891,'District'],['Athwa',755,88,'District'])
 function search(){
  let q=query.value.trim().toLowerCase(),items=places.filter(p=>p[0].toLowerCase().includes(q)).slice(0,30)
  let a=q.split(/[, ]+/).map(Number)
@@ -1376,7 +1494,7 @@ function syncFX(){
  for(let m of [roadMat,deckMat,structure,bankMaterial]){
   m.aoMapIntensity=fx.occlusion*.01
  }
- for(let m of [traffic.material,glass.material,roadMat,deckMat]){
+ for(let m of [traffic.material,glass.material,...imported.map(b=>b.material),roadMat,deckMat]){
   let active=m.clearcoat>0
   m.clearcoat=fx.coat*.01
   if(active!==(m.clearcoat>0))m.needsUpdate=true
@@ -1422,7 +1540,7 @@ function present(dt){
  if(phase===0)effects.sunDir.value.set(.54,.106,-.84).normalize()
  effects.duskAmount.value=+(phase===0);effects.grade.value=detailMode
  effects.dials.value.set(fx.occlusion*.01,fx.fog*.01,fx.aperture*.01,fx.grading*.01)
- effects.focus.value=fx.range|| (mode===4?13:mode===3?22:mode===6?65:Math.max(14,state[2]))
+ effects.focus.value=fx.range|| (mode===4?(walking?8:13):mode===3?22:mode===6?65:Math.max(14,state[2]))
  gl.render(postScene,postCamera)
  lastVP.copy(vp);eyeBefore.copy(cam.position);lookBefore.copy(cam.quaternion)
 }
