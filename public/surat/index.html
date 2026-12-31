@@ -23,8 +23,20 @@ body{font-family:system-ui,sans-serif}#loading{background:radial-gradient(ellips
 @media(max-height:480px){#history{top:85px}#routeBar{padding:3px 8px}}
 @media(max-width:700px){#tools{display:grid;grid-template-columns:1fr 1fr;max-width:52vw;gap:4px}#tools button{font-size:10px;white-space:nowrap;padding:9px 6px}#find{grid-column:1/-1;grid-row:1}#tools button[hidden]{display:none}#title{max-width:41vw}#coords{display:block;max-width:39vw}#history{top:112px}}#tools{max-width:63%;gap:5px}#tools button{padding:10px 12px;font-size:12px}#title{max-width:34vw}
 @media(max-width:740px){#tools{max-width:52vw;display:grid;grid-template-columns:1fr 1fr}#tools button{padding:9px 6px;font-size:10px}#title{max-width:40vw}#find{grid-row:1;grid-column:1/-1}}
+#studio{position:fixed;right:3.3%;top:78px;max-height:calc(100dvh - 100px);width:min(322px,94vw);padding:14px 16px;overflow:auto;z-index:6;border-radius:19px;background:#101d28f2;box-shadow:0 14px 46px #0004;font-size:12px}
+#studio div,#studio label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#studio label{height:32px}#studio output{width:38px;text-align:right;color:#ffda9e;font-variant-numeric:tabular-nums}
+#studio input{width:40%;padding:0;accent-color:#ffcc83;cursor:pointer;margin-left:auto;backdrop-filter:none}
+#studio button{font-size:12px;padding:7px 11px}#studio b{font:22px Georgia}#studio div+div{margin:10px 0}#studio div:last-child{margin-top:10px}
+@media(max-width:740px){#studio{top:auto;bottom:8px;max-height:54dvh;right:3vw;width:94vw}}
 </style>
 <header><div><small>SURAT &nbsp; / &nbsp; GUJARAT</small><h1 id=title>Cable Bridge</h1><span id=coords></span></div><div id=history><button id=prev title="Previous view" aria-label="Previous view">←</button><button id=next title="Next view" aria-label="Next view">→</button></div><div id=tools><button id=speed hidden>1×</button><button id=find>⌕ &nbsp; Search &amp; map</button><button id=weather>After rain</button><button id=lens>Graphics</button><button id=light>Sunset</button><button id=pause>Pause orbit</button></div></header>
+<section hidden class=glass id=studio aria-label="Graphics settings">
+<div><b>Light &amp; lens</b><button id=done>Done</button></div>
+<div id=presets><button>Lite</button><button>Balanced</button><button>Cinema</button></div>
+<section id=sliders></section>
+<div><button id=compare>Bypass adjustments</button><button id=resetFX>Reset</button></div>
+</section>
 <footer><div id=routeBar hidden><button id=reverse>⇄ Reverse</button> <input type=range min=0 max=1 step=.0001 id=meter value=0 aria-label="Journey position"> &nbsp; <span id=remaining></span></div><div id=hint>Drag to orbit · Scroll or pinch to zoom · Choose Explore for free movement</div><nav><button class=on>Bridge</button><button>Adajan</button><button>Athwa</button><button>Ride across</button><button>Explore</button><button id=walk>Street</button></nav>
 <aside><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://sites.research.google/open-buildings/">Google Open Buildings</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="https://polyhaven.com">Poly Haven</a> · Estimated architecture</aside></footer>
 <div id=pads><div><button data-k=a>←</button><button data-k=d>→</button><button data-k=q>Down</button><button data-k=e>Up</button></div><div><button data-k=w>Forward</button><button data-k=s>Reverse</button><button id=fast>Fast</button><button id=level>Recenter</button></div></div>
@@ -116,9 +128,10 @@ const wetness={value:.82},rain={value:0},lampPower={value:.58}
 let weather=1
 let night={value:0},time={value:0}
 const env={value:eveningSky},haze={value:new T.Color()},viewSky=`
-uniform float rain,skyEV;vec3 skyAt(vec3 d){
+uniform float rain,skyEV,skyMix;vec3 skyAt(vec3 d){
 vec2 uv=vec2(atan(d.z,d.x)/6.283185+.5,asin(clamp(d.y,-1.,1.))/3.14159+.5);
 vec3 c=texture2D(pano,uv).rgb*skyEV;c=c/(1.+.43*c);
+c+=mix(mist,vec3(.12,.26,.48),smoothstep(0.,.74,d.y))*(1.-skyMix);
 float alignment=max(0.,dot(d,normalize(vec3(.54,.106,-.84))));
 vec3 halo=vec3(1.,.55,.2)*(.25*pow(alignment,13.)+.55*pow(alignment,270.));
 vec3 disc=vec3(1.,.88,.64)*smoothstep(.99989,.99994,alignment);
@@ -127,7 +140,7 @@ return mix(skyBase,mix(mist,vec3(.115,.152,.198)*(1.-night*.91),smoothstep(.0,.3
 }`
 const reflection=new T.WebGLRenderTarget(720,400,{generateMipmaps:false}),mirror=cam.clone(),project=new T.Matrix4()
 mirror.layers.set(2)
-let shared={rain,skyEV:exposure,night,time,pano:env,mist:haze,reflection:{value:reflection.texture},project:{value:project},gain:{value:0}}
+let shared={rain,skyMix:{value:1},skyEV:exposure,night,time,pano:env,mist:haze,reflection:{value:reflection.texture},project:{value:project},gain:{value:0}}
 const dome=mesh(new T.SphereGeometry(11000,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:shared,vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v; uniform sampler2D pano;uniform float night; uniform vec3 mist;
 ${viewSky}
 void main(){gl_FragColor=vec4(skyAt(normalize(v)),1.);
@@ -341,14 +354,26 @@ for(let i=0;i<verts.count;i++){
 }
 crown.computeVertexNormals()
 let street=[],trees=batch(38000,crown),trunks=batch(19000),routes=[]
+const roughBlend={value:1}
+function applyRoughness(s){
+ s.uniforms.roughMix=roughBlend
+ s.fragmentShader='uniform float roughMix;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughness,roughnessFactor,roughMix);')
+}
 function surfaceMaterial(settings,tiling,relief){
  const isRoad=settings.map===asphalt
  const m=isRoad?new T.MeshPhysicalMaterial({...settings,clearcoat:.8,clearcoatRoughness:.14}):new T.MeshStandardMaterial(settings)
  m.onBeforeCompile=s=>{
+ applyRoughness(s)
  let patch='vec2 worldUV=(instanceMatrix*vec4(position,1.)).xz*'+tiling+';vMapUv=worldUV;vNormalMapUv=worldUV;vRoughnessMapUv=worldUV;vAoMapUv=worldUV;'
  if(relief)patch+='vDisplacementMapUv=worldUV;'
  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+patch)
+ if(relief)s.vertexShader=s.vertexShader.replace('#include <displacementmap_vertex>',`
+ // Use metres and move shared top edges equally, even on stretched instances.
+ float lift=texture2D(displacementMap,vDisplacementMapUv).r*displacementScale+displacementBias;
+ transformed.y+=step(.49,position.y)*lift/length(instanceMatrix[1].xyz);
+ `)
  if(!isRoad)return
+ s.fragmentShader=s.fragmentShader.replace('roughnessFactor=mix(roughness,roughnessFactor,roughMix);','')
  Object.assign(s.uniforms,{waterAmount:wetness,rainPower:rain,litPower:lampPower,gradeMap:{value:roadH},clockSec:time})
  s.vertexShader='varying vec3 roadPos;varying vec2 roadUV;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  roadPos=(instanceMatrix*vec4(position,1.)).xyz;
@@ -368,13 +393,17 @@ function surfaceMaterial(settings,tiling,relief){
  float pooling=patchNoise(roadXZ*.25)*.54+patchNoise(roadXZ*.88)*.26+.4*(1.-heightSample)-.19*pow(tire,6.);
  float water=waterAmount*(.28+.72*smoothstep(.34,.68,pooling));
  diffuseColor.rgb*=1.-water*.62;
- roughnessFactor=mix(roughnessFactor,.065,water);
+ roughnessFactor=mix(mix(roughness,roughnessFactor,roughMix),.065,water);
+ 
  `).replace('#include <normal_fragment_maps>',`vec3 dryN=normal;
  #include <normal_fragment_maps>
  normal=normalize(mix(normal,dryN,water*.92));
  `).replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
- material.clearcoat=water*.93;
- material.clearcoatRoughness=.21-.16*water;`).replace('#include <opaque_fragment>',`
+ #ifdef USE_CLEARCOAT
+ material.clearcoat=clearcoat*water*.93;
+ material.clearcoatRoughness=.21-.16*water;
+ #endif
+`).replace('#include <opaque_fragment>',`
  vec3 toEye=cameraPosition-roadPos;
  float glancing=pow(1.-clamp(abs(normalize(toEye).y),0.,1.),3.);
  float shimmer=1.+.09*rainPower*sin(13.*clockSec+patchNoise(roadXZ*18.)*36.);
@@ -516,7 +545,7 @@ for(let [outer] of water){
 for(let p of palms)partition(p,790)
 partition(stems,790);partition(lampposts,750);partition(lanterns,1050)
 
-let bridge=batch(5400,cube,structure),deck=batch(160,new T.BoxGeometry(1,1,1,30,1,12),deckMat),bulbs=batch(200,cube,new T.MeshStandardMaterial({color:0xffdb95,emissive:0xffbd6c})),stays=batch(100,new T.CylinderGeometry(1,1,1,8)),rails=batch(3000)
+let bridge=batch(5400,cube,structure),deck=batch(160,new T.BoxGeometry(1,1,1,46,1,19),deckMat),bulbs=batch(200,cube,new T.MeshStandardMaterial({color:0xffdb95,emissive:0xffbd6c})),stays=batch(100,new T.CylinderGeometry(1,1,1,8)),rails=batch(3000)
 for(let m of [bridge,deck,stays,rails])m.castShadow=m.receiveShadow=true
 function beam(x,y,z,w,h,l,c=0xe8e2d5,b=bridge,slope=0){
  let p=v(x,y,z);obj.position.copy(p);obj.scale.set(w,h,l);obj.rotation.set(-slope,theta,0,'YXZ');obj.updateMatrix();b.setMatrixAt(b.count,obj.matrix);b.setColorAt(b.count++,new T.Color(c))
@@ -589,7 +618,7 @@ varying float opacity;
 void main(){
  vec4 p=modelViewMatrix*vec4(position,1.);
  float seed=fract(float(gl_VertexID)*.61803399);
- opacity=(.06+.39*seed)*smoothstep(.8,4.,-p.z)*(1.-smoothstep(12.,24.,length(position)));
+ opacity=(.09+.48*seed)*smoothstep(.8,4.,-p.z)*(1.-smoothstep(12.,24.,length(position)));
  gl_PointSize=clamp((9.+seed*16.)/max(1.,-p.z),1.,4.5);
  gl_Position=projectionMatrix*p;}`,fragmentShader:`
 varying float opacity; uniform float night;
@@ -626,9 +655,10 @@ function atmosphere(dt){
  let p=cam.position
  E.tapi_wind(dp,dust.length,dt,time.value,p.x-windOrigin.x,p.y-windOrigin.y,p.z-windOrigin.z)
  windOrigin.copy(p);motes.position.copy(p);dustAttr.needsUpdate=true
- motes.visible=detailMode>0&&p.y<145&&weather!==2
- shower.visible=weather===2
- dropGeometry.instanceCount=detailMode===2?3200:detailMode===1?1650:680
+ dustGeo.setDrawRange(0,Math.floor(dustAttr.count*fx.particles*.01))
+ motes.visible=fx.particles>0&&detailMode>0&&p.y<145&&weather!==2
+ shower.visible=weather===2&&fx.particles>0
+ dropGeometry.instanceCount=Math.floor(fx.particles*.01*(detailMode===2?3200:detailMode===1?1650:680))
 }
 
 const ptr=E.blood_alloc(track.length*12,16),pp=E.blood_alloc(24,16),car=new Float32Array(E.memory.buffer,ptr,track.length*3),pose=new Float32Array(E.memory.buffer,pp,6)
@@ -815,8 +845,11 @@ for(let [outer] of water){
 let shore=new T.BufferGeometry()
 shore.setAttribute('position',new T.Float32BufferAttribute(bankPos,3));shore.setAttribute('uv',new T.Float32BufferAttribute(bankUV,2));shore.setIndex(bankIndex);shore.computeVertexNormals()
 const bankMaterial=new T.MeshStandardMaterial({...stone,color:0xa18b6e,side:T.DoubleSide,displacementMap:stoneH,displacementScale:.19,displacementBias:-.095})
+bankMaterial.onBeforeCompile=applyRoughness
 mesh(shore,bankMaterial).receiveShadow=true
 partition(grove,1450)
+const defaults={relief:100,coat:100,occlusion:100,hdr:100,rough:100,particles:85,fog:100,aperture:100,range:0,grading:100}
+let fx={...defaults},bypass=false
 let phase=0
 $('weather').onclick=()=>{weather=(weather+1)%3;lighting()}
 function lighting(){
@@ -825,13 +858,14 @@ function lighting(){
  rain.value=+(weather===2);wetness.value=[0,.82,1][weather];lampPower.value=n?1:weather===2?.53:phase===0?.35:.04
  $('weather').textContent=['Dry','After rain','Rain'][weather]
  $('weather').title='Change weather'
- exposure.value=env.value.userData.exposure*(1.-rain.value*.42)
+ shared.skyMix.value=Math.min(1,fx.hdr*.01)
+ exposure.value=fx.hdr*.01*env.value.userData.exposure*(1.-rain.value*.42)
  if(weather===2&&!n){haze.value.set(0x95a8b6);scene.fog.color.copy(haze.value)}
  lanterns.material.emissiveIntensity=lampPower.value*3.8
  bulbs.material.emissiveIntensity=lampPower.value*4
  lights.material.emissiveIntensity=lampPower.value*3.6
  for(let m of [traffic.material,glass.material,hubs.material,roadMat,deck.material,bridge.material,bankMaterial]){
-  m.envMap=env.value;m.envMapIntensity=exposure.value*(n?.07:.68);m.needsUpdate=true
+  if(m.envMap!==env.value){m.envMap=env.value;m.needsUpdate=true}m.envMapIntensity=exposure.value*(n?.09:.83)
  }
  sun.color.set([0xffbf84,0xffefd7,0x9bbcf2][phase]);sun.intensity=[3.25,2.65,.29][phase]
  sky.color.set([0xefecff,0xeaf4ff,0x96afe0][phase]);sky.intensity=[1.42,1.78,.31][phase]
@@ -1009,7 +1043,8 @@ for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1}
  b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>keys[b.dataset.k]=0
 }
-onkeydown=e=>{if($('mapbox').open)return
+onkeydown=e=>{if(e.key==='Escape')$('studio').hidden=true
+ if($('studio').contains(e.target)||$('mapbox').open)return
  let k=e.key.toLowerCase()
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(['arrowleft','arrowright','arrowdown','arrowup'].includes(k)&&(mode===3||mode===6)){
@@ -1207,7 +1242,7 @@ let detailMode=matchMedia('(prefers-reduced-motion: reduce)').matches?0:innerWid
 const target=new T.WebGLRenderTarget(2,2,{type:highRange?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(2,2,T.UnsignedIntType)})
 const postScene=new T.Scene(),postCamera=new T.OrthographicCamera(-1,1,1,-1,0,1)
 const vp=new T.Matrix4(),lastVP=new T.Matrix4(),eyeBefore=new T.Vector3(),lookBefore=new T.Quaternion(),screenSize=new T.Vector2()
-const effects={rain,
+const effects={rain,dials:{value:new T.Vector4()},
  source:{value:target.texture},depths:{value:target.depthTexture},invClip:{value:new T.Matrix4()},oldClip:{value:lastVP},
  shadowTex:{value:null},shadowClip:{value:sun.shadow.matrix},sunDir:{value:new T.Vector3()},eye:{value:cam.position},
  resolution:{value:screenSize},mist:haze,night,time,grade:{value:detailMode},shutter:{value:0},focus:{value:50},duskAmount:{value:1}
@@ -1223,7 +1258,7 @@ uniform mat4 invClip,oldClip,shadowClip;
 uniform vec3 eye,sunDir,mist;
 uniform vec2 resolution;
 uniform float time,shutter,focus,night,duskAmount,rain;
-uniform int grade;
+uniform int grade;uniform vec4 dials;
 float hash(vec3 p){
  p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);
 }
@@ -1254,7 +1289,8 @@ void main(){
  vec4 old=oldClip*vec4(pt,1.);
  vec2 velocity=(uv-(.5+.5*old.xy/max(.001,old.w)))*shutter;
  velocity*=min(1.,12./max(.001,length(velocity*resolution)));
- float blur=grade==2?min(4.2,abs(1./max(1.,focus)-1./max(1.,z))*37.):0.;
+ float blur=min(6.,abs(1./max(1.,focus)-1./max(1.,z))*54.*dials.z)*clamp(resolution.y/700.,.6,1.6);
+ if(grade==1)blur=min(2.2,blur*.65);
  float ao=0.,weight=1.;
  float jitter=hash(vec3(gl_FragCoord.xy,1.));
  vec3 normal=normalize(cross(dFdx(pt),dFdy(pt)));
@@ -1271,22 +1307,22 @@ void main(){
     float dist=max(.002,length(delta));
     ao+=max(0.,dot(normal,delta)/dist-.13)*(1.-smoothstep(.12,3.1,dist));
    }
-   if(grade==2){
-    vec2 b=clamp(uv+offset*blur-velocity*(k-.5),vec2(0.),vec2(1.));
+   if(grade==2||blur>.28){
+    vec2 b=clamp(uv+offset*blur-velocity*(k-.5)*float(grade==2),vec2(0.),vec2(1.));
     float sampleDepth=linearZ(texture2D(depths,b).x);
     float valid=smoothstep(z*.64,z*.96,sampleDepth);
     color+=texture2D(source,b).rgb*valid;weight+=valid;
    }
   }
   color/=weight;
-  color*=1.-clamp(ao*(grade==1?.31:.16),0.,.41);
+  color*=1.-clamp(ao*dials.x*(grade==1?.4:.21),0.,.58);
   float dist=min(520.,length(pt-eye)),trans=1.,scatter=0.;
   float steps=grade==2?12.:5.,stepLen=dist/steps;
   for(int i=0;i<12;i++){
    if(float(i)>=steps)break;
    vec3 p=eye+ray*stepLen*(float(i)+jitter);
    float noise=volumeNoise(p*vec3(.014,.037,.014)+time*vec3(.021,0.,.009));
-   float rho=(1.+1.45*rain)*(.000155+.00114*noise*noise)*exp(-max(0.,p.y)*.027);
+   float rho=dials.y*(1.+1.45*rain)*(.00017+.00145*noise*noise)*exp(-max(0.,p.y)*.027);
    float extinction=exp(-rho*stepLen);
    scatter+=trans*(1.-extinction)*lit(p);
    trans*=extinction;
@@ -1304,23 +1340,72 @@ void main(){
    color+=bloom;
   }
  }
+ vec3 ungraded=color;
  float luminance=dot(color,vec3(.2126,.7152,.0722));
  vec3 tint=mix(vec3(.98,1.015,1.05),vec3(1.065,1.01,.958),smoothstep(.04,.72,luminance));
  color=mix(vec3(luminance),color,1.065)*tint;
  color=film(color*mix(1.07,1.27,night));
  color*=1.-.17*dot(uv-.5,uv-.5);
- gl_FragColor=vec4(color,1.);
+ gl_FragColor=vec4(max(vec3(0.),mix(ungraded,color,dials.w)),1.);
  #include <colorspace_fragment>
 }`})
 postScene.add(new T.Mesh(new T.PlaneGeometry(2,2),finalPass))
 function showQuality(){
  $('lens').textContent=['Lite','Balanced','Cinema'][detailMode]
- $('lens').title=['Lite · Direct render','Balanced · Ambient shadows, particles and volumetric haze','Cinema · Full effects with depth of field and camera motion blur'][detailMode]+' · Click to change'
+ $('lens').title=['Lite · Direct render','Balanced · Ambient shadows, particles and volumetric haze','Cinema · Full effects with depth of field and camera motion blur'][detailMode]+' · Adjust effects'
  target.samples=detailMode===2&&highRange?Math.min(2,gl.capabilities.maxSamples):0
  target.dispose();lastVP.elements.fill(0)
 }
-$('lens').onclick=()=>{detailMode=(detailMode+1)%3;showQuality()}
+const settings=[
+ ['relief','Displacement',150],['coat','Clearcoat',100],['occlusion','Ambient occlusion',180],
+ ['hdr','HDRI sky',180],['rough','Roughness map',100],['particles','Particles',100],
+ ['fog','Volumetric fog',220],['aperture','Depth of field',200],['range','Focus distance',150],['grading','Color grading',130]
+]
+const panel=$('studio'),sliders=$('sliders'),qualityButtons=[...$('presets').children]
+function syncFX(){
+ fx={...defaults}
+ for(let input of sliders.querySelectorAll('input')){
+  const k=input.name,v=+input.value
+  fx[k]=bypass?0:v
+  input.nextElementSibling.textContent=k==='range'?(v?v+' m':'Auto'):v+'%'
+ }
+ $('compare').textContent=bypass?'Restore effects':'Bypass adjustments'
+ $('compare').classList.toggle('on',bypass)
+ qualityButtons.forEach((b,i)=>b.classList.toggle('on',detailMode===i))
+ roughBlend.value=fx.rough*.01
+ for(let m of [roadMat,deckMat,structure,bankMaterial]){
+  m.aoMapIntensity=fx.occlusion*.01
+ }
+ for(let m of [traffic.material,glass.material,roadMat,deckMat]){
+  let active=m.clearcoat>0
+  m.clearcoat=fx.coat*.01
+  if(active!==(m.clearcoat>0))m.needsUpdate=true
+ }
+ deckMat.displacementScale=.052*fx.relief*.01
+ bankMaterial.displacementScale=.31*fx.relief*.01
+ for(let m of [deckMat,bankMaterial])m.displacementBias=-m.displacementScale*.5
+ lighting()
+}
+for(let [name,title,max] of settings){
+ let label=document.createElement('label')
+ label.innerHTML=title+'<input type=range min=0 max="'+max+'" name="'+name+'" value="'+defaults[name]+'"><output></output>'
+ sliders.append(label)
+}
+sliders.oninput=e=>{
+ if(!e.target.name)return
+ bypass=false
+ if(detailMode===0&&['aperture','range','fog','grading','occlusion','particles'].includes(e.target.name)){detailMode=1;showQuality()}
+ syncFX()
+}
+qualityButtons.forEach((b,i)=>b.onclick=()=>{detailMode=i;showQuality();syncFX()})
+$('lens').onclick=()=>{panel.hidden=!panel.hidden}
+$('done').onclick=()=>{panel.hidden=true;$('lens').focus()}
+$('compare').onclick=()=>{bypass=!bypass;syncFX()}
+$('resetFX').onclick=()=>{for(let input of sliders.querySelectorAll('input'))input.value=defaults[input.name];bypass=false;syncFX()}
+canvas.addEventListener('pointerdown',()=>panel.hidden=true)
 showQuality()
+syncFX()
+
 function present(dt){
  if(detailMode===0){gl.render(scene,cam);lastVP.elements.fill(0);return}
  gl.getDrawingBufferSize(screenSize)
@@ -1336,7 +1421,8 @@ function present(dt){
  effects.sunDir.value.subVectors(sun.position,sun.target.position).normalize()
  if(phase===0)effects.sunDir.value.set(.54,.106,-.84).normalize()
  effects.duskAmount.value=+(phase===0);effects.grade.value=detailMode
- effects.focus.value=mode===4?13:mode===3?22:mode===6?65:Math.max(14,state[2])
+ effects.dials.value.set(fx.occlusion*.01,fx.fog*.01,fx.aperture*.01,fx.grading*.01)
+ effects.focus.value=fx.range|| (mode===4?13:mode===3?22:mode===6?65:Math.max(14,state[2]))
  gl.render(postScene,postCamera)
  lastVP.copy(vp);eyeBefore.copy(cam.position);lookBefore.copy(cam.quaternion)
 }
@@ -1357,7 +1443,7 @@ function frame(now){
  quality(dt);time.value+=dt;camera(dt);stream();vehicles(dt);atmosphere(dt)
  let p=cam.position;dome.position.copy(p);sun.position.set(p.x+115,phase===0?68:164,p.z-180);sun.target.position.set(p.x,0,p.z);gl.shadowMap.needsUpdate=frames%(mode===4||mode===3||mode===6?2:4)===0||!!flight
  for(let [b,r] of chunks)b.visible=b.boundingSphere.center.distanceTo(p)<r+420
- scene.fog.density=.00091/(1+p.y*.00074)
+ scene.fog.density=(.00025+.00061*fx.fog*.01)/(1+p.y*.00074)
  $('coords').textContent=coords(p.x,p.z)+'  ·  '+Math.round(p.y)+' m'
  if(frames++%4===0||mode===6)drawMap();reflectBridge();present(dt);$('loading').style.display='none';requestAnimationFrame(frame)
 }
