@@ -84,3 +84,58 @@ test "north and ramps" {
     assert deck(-420.0) == 0.5
     assert detail(0.0, 0.0, 40.0) == 3
 }
+
+// Each contact stores sprung height, vertical speed and sampled pavement height.
+// Unit mass with a 1.87 Hz natural frequency, damping ratio 0.64.
+@export("tapi_springs")
+pub fn springs(mut states: [f32], dt: f32) {
+    let frame = if dt > 0.1 { 0.1 } else { dt }
+    loop (remaining: f32 = frame) {
+        if remaining <= 0.0 { break }
+        let step = if remaining > 0.008 { 0.008 } else { remaining }
+        loop (i: u64 = 0) {
+            if i + 2 >= states.len() { break }
+            let force = 138.0 * (states[i + 2] - states[i]) - 15.0 * states[i + 1]
+            let vel = states[i + 1] + force * step
+            states[i + 1] = vel
+            states[i] += vel * step
+            continue(i + 3)
+        }
+        continue(remaining - step)
+    }
+}
+
+// Local wind field in metres per second. Particle positions wrap inside a
+// moving volume. Camera deltas keep the particles stationary during turns.
+@export("tapi_wind")
+pub fn wind(mut pts: [f32], dt: f32, clock: f32, dx: f32, dy: f32, dz: f32) {
+    loop (i: u64 = 0) {
+        if i + 2 >= pts.len() { break }
+        let x = pts[i]
+        let y = pts[i + 1]
+        let z = pts[i + 2]
+        let gust = std.f32.sin(clock * 0.57 + z * 0.18 + y * 0.14)
+        pts[i] = wrap_pos(x - dx + (0.82 + 0.54 * gust) * dt)
+        pts[i + 1] = wrap_pos(y - dy + (0.28 * std.f32.sin(x * 0.23 - clock) - 0.08) * dt)
+        pts[i + 2] = wrap_pos(z - dz + (0.34 - gust * 0.28) * dt)
+        continue(i + 3)
+    }
+}
+
+priv fn wrap_pos(a: f32) -> f32 {
+    a - 48.0 * std.f32.floor((a + 24.0) / 48.0)
+}
+
+test "suspension settles after a bump" {
+    let state: [f32; 3] = [0.0, 0.0, 0.1]
+    springs(mut state[..], 0.03)
+    assert state[0] > 0.0 && state[0] < 0.1
+    loop (i: u64 = 0) {
+        if i == 30 { break }
+        springs(mut state[..], 0.05)
+        continue(i + 1)
+    }
+    assert state[0] > 0.099 && state[0] < 0.101
+    assert wrap_pos(25.0) == -23.0
+    assert wrap_pos(-49.0) == -1.0
+}

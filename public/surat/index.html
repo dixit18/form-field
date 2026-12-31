@@ -21,8 +21,8 @@ body{font-family:system-ui,sans-serif}#loading{background:radial-gradient(ellips
 #history{position:fixed;left:3.3%;top:clamp(110px,10vw,146px);display:flex;gap:4px}#history button{font:21px Arial;padding:6px 12px}button:disabled{opacity:.48;cursor:default}#meter{width:150px;padding:0;accent-color:#ffc579;touch-action:none}#reverse{padding:6px 8px;font-size:12px}#routeBar{font-size:11px}#routeBar[hidden]{display:none}#remaining{display:inline-block;min-width:95px}#pads button{touch-action:none;-webkit-user-select:none}
 @media(max-width:700px){#history{top:99px}#history button{font-size:18px}#meter{width:105px}#routeBar{padding:5px}#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#radar{bottom:190px}}
 @media(max-height:480px){#history{top:85px}#routeBar{padding:3px 8px}}
-</style>
-<header><div><small>SURAT &nbsp; / &nbsp; GUJARAT</small><h1 id=title>Cable Bridge</h1><span id=coords></span></div><div id=history><button id=prev title="Previous view" aria-label="Previous view">←</button><button id=next title="Next view" aria-label="Next view">→</button></div><div id=tools><button id=speed hidden>1×</button><button id=find>⌕ &nbsp; Search &amp; map</button><button id=light>Sunset</button><button id=pause>Pause orbit</button></div></header>
+@media(max-width:700px){#tools{display:grid;grid-template-columns:1fr 1fr;max-width:52vw;gap:4px}#tools button{font-size:10px;white-space:nowrap;padding:9px 6px}#find{grid-column:1/-1;grid-row:1}#tools button[hidden]{display:none}#title{max-width:41vw}#coords{display:block;max-width:39vw}#history{top:112px}}</style>
+<header><div><small>SURAT &nbsp; / &nbsp; GUJARAT</small><h1 id=title>Cable Bridge</h1><span id=coords></span></div><div id=history><button id=prev title="Previous view" aria-label="Previous view">←</button><button id=next title="Next view" aria-label="Next view">→</button></div><div id=tools><button id=speed hidden>1×</button><button id=find>⌕ &nbsp; Search &amp; map</button><button id=lens>Graphics</button><button id=light>Sunset</button><button id=pause>Pause orbit</button></div></header>
 <footer><div id=routeBar hidden><button id=reverse>⇄ Reverse</button> <input type=range min=0 max=1 step=.0001 id=meter value=0 aria-label="Journey position"> &nbsp; <span id=remaining></span></div><div id=hint>Drag to orbit · Scroll or pinch to zoom · Choose Explore for free movement</div><nav><button class=on>Bridge</button><button>Adajan</button><button>Athwa</button><button>Ride across</button><button>Explore</button><button id=walk>Street</button></nav>
 <aside><a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">© OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://sites.research.google/open-buildings/">Google Open Buildings</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a> · <a href="https://polyhaven.com">Poly Haven</a> · Estimated architecture</aside></footer>
 <div id=pads><div><button data-k=a>←</button><button data-k=d>→</button><button data-k=q>Down</button><button data-k=e>Up</button></div><div><button data-k=w>Forward</button><button data-k=s>Reverse</button><button id=fast>Fast</button><button id=level>Recenter</button></div></div>
@@ -38,29 +38,67 @@ async function unpack(s){
  return new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 let loaded=0
-function progress(){document.getElementById('pct').textContent=loaded>7450000?'Building the skyline…':(loaded/1000000).toFixed(1)+' MB loaded'}
+function progress(){document.getElementById('pct').textContent=loaded>10300000?'Building the skyline…':(loaded/1000000).toFixed(1)+' MB loaded'}
 async function start(){
 const decode=b=>new TextDecoder().decode(b)
-const [lib,bin,map,blocks,names,...pics]=await Promise.all(['8df275351c41fd5.bin','eefc2cc5dae7f39.bin','1dbd9f5314bcc33.bin,386101ea92654a8.bin','144245e6e8a5fb2.bin,5fc472715c3111a.bin,544fc1b39ccd880.bin,f51739d72fd0483.bin,97bfbfce9f5051d.bin,78cd7f65565493f.bin,dd754081ccd1ab1.bin,e3084e7eb6df102.bin,d7f20419fb4b3ca.bin,795aa5491deb2fb.bin,d6c65ce30cb96a2.bin,d7d6058b8c326ea.bin,9ed1ea2598c1813.bin,6ea898110c859ce.bin','35cc950940a61b2.bin','3f400a14d799b2d.bin','3d1cf17898e4e9a.bin','eb6e8900f650886.bin,790dfacb7161c7e.bin','f5a68ba3dd1425a.bin,f6e96d47b1d419f.bin'].map(unpack))
+const [lib,bin,map,blocks,names,...pics]=await Promise.all(['8df275351c41fd5.bin','2a8aa3f8c0e64a2.bin','1dbd9f5314bcc33.bin,386101ea92654a8.bin','144245e6e8a5fb2.bin,5fc472715c3111a.bin,544fc1b39ccd880.bin,f51739d72fd0483.bin,97bfbfce9f5051d.bin,78cd7f65565493f.bin,dd754081ccd1ab1.bin,e3084e7eb6df102.bin,d7f20419fb4b3ca.bin,795aa5491deb2fb.bin,d6c65ce30cb96a2.bin,d7d6058b8c326ea.bin,9ed1ea2598c1813.bin,6ea898110c859ce.bin','35cc950940a61b2.bin','eb6e8900f650886.bin,790dfacb7161c7e.bin','f5a68ba3dd1425a.bin,f6e96d47b1d419f.bin','47c8a88f934d349.bin,9b99f7ac48d56ff.bin','cc993891280e5f6.bin,4046c2cf3d554e8.bin,71e4636f5354788.bin','753f09134c15bd4.bin','5ad59fc1666de97.bin','0a9d881e9ae5659.bin','258995cdba410e9.bin','5e9bd6ec5ed7cb3.bin','67dc1a8ae446646.bin','33ec413102658e8.bin','bc49043665e8b81.bin'].map(unpack))
 let script=document.createElement('script');script.textContent=decode(lib);document.head.append(script)
 const T=THREE,E=(await WebAssembly.instantiate(bin)).instance.exports;E.__wasm_call_ctors()
 const [water,parks,roads]=JSON.parse(decode(map)),B=new Int16Array(blocks),places=JSON.parse(decode(names))
 const scene=new T.Scene,cam=new T.PerspectiveCamera(57,1,.25,15000),gl=new T.WebGLRenderer({antialias:true}),canvas=gl.domElement
 document.body.prepend(canvas);canvas.setAttribute('aria-label','3D Surat')
 function resize(){gl.setPixelRatio(Math.min(innerWidth<768?1.28:1.35,devicePixelRatio));gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=resize;resize()
-let [dusk,day,asphalt,cement]=await Promise.all(pics.map(async bytes=>{let t=await new T.TextureLoader().loadAsync(URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}))
+let [asphalt,cement]=await Promise.all(pics.slice(0,2).map(async bytes=>{let t=await new T.TextureLoader().loadAsync(URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})));t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}))
+// Poly Haven Radiance RGBE scanlines, decoded to linear half-float textures.
+function radiance(bytes){
+ const a=new Uint8Array(bytes),header=decode(a.slice(0,240)),spec=/-Y (\d+) \+X (\d+)\n/.exec(header)
+ if(!spec)throw Error('Invalid HDR sky')
+ let h=+spec[1],w=+spec[2],pos=spec.index+spec[0].length
+ let rgba=new Uint16Array(w*h*4),line=new Uint8Array(w*4),mean=0
+ for(let y=0;y<h;y++){
+  if(a[pos]!==2||a[pos+1]!==2||a[pos+2]*256+a[pos+3]!==w)throw Error('Bad HDR scanline')
+  pos+=4
+  for(let i=0;i<w*4;){
+   const n=a[pos++],count=n>128?n-128:n
+   if(!count||i+count>w*4)throw Error('Bad RGBE run')
+   if(n>128)line.fill(a[pos++],i,i+count)
+   else{line.set(a.subarray(pos,pos+count),i);pos+=count}
+   i+=count
+  }
+  for(let x=0;x<w;x++){
+   let k=4*((h-y-1)*w+x),scale=2**(line[3*w+x]-136)
+   for(let c=0;c<3;c++)rgba[k+c]=T.DataUtils.toHalfFloat(Math.min(65000,line[c*w+x]*scale))
+   rgba[k+3]=15360
+   if(y<h*.44)mean+=Math.min(5,line[w+x]*scale)
+  }
+ }
+ let t=new T.DataTexture(rgba,w,h,T.RGBAFormat,T.HalfFloatType)
+ t.userData.exposure=.33/Math.max(.001,mean/(w*h*.44))
+ t.colorSpace=T.LinearSRGBColorSpace;t.mapping=T.EquirectangularReflectionMapping
+ t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true
+ return t
+}
+const [eveningSky,daySky]=pics.slice(2,4).map(radiance)
+const [roadN,roadR,roadA,roadH,stoneN,stoneR,stoneA,stoneH]=await Promise.all(pics.slice(4).map(async b=>{
+ let url=URL.createObjectURL(new Blob([b],{type:'image/jpeg'})),t=await new T.TextureLoader().loadAsync(url)
+ URL.revokeObjectURL(url);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
+}))
+const exposure={value:1}
+const paved={map:asphalt,normalMap:roadN,normalScale:new T.Vector2(.51,.51),roughnessMap:roadR,aoMap:roadA,aoMapIntensity:.76,roughness:.95,metalness:.035}
+const stone={map:cement,normalMap:stoneN,normalScale:new T.Vector2(.52,.52),roughnessMap:stoneR,roughness:.93,aoMap:stoneA,aoMapIntensity:.72}
+
 let sun=new T.DirectionalLight(),sky=new T.HemisphereLight(0xfff1db,0x9d8380,1.55)
 sun.position.set(-180,127,100);scene.add(sun,sky,sun.target)
-gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
+gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;sun.shadow.radius=2.4;sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
 Object.assign(sun.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:560});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.18;sun.shadow.bias=-.00014
 const mesh=(g,m)=>{let a=new T.Mesh(g,m);scene.add(a);return a},mat=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide})
-const ground=mesh(new T.PlaneGeometry(32000,32000),mat(0x988e72));let soil=cement.clone();soil.repeat.set(1100,1100);ground.material.map=soil;ground.material.color.set(0xd0bf99)
+const ground=mesh(new T.PlaneGeometry(32000,32000,128,128),mat(0x988e72));let soil=cement.clone();soil.repeat.set(1100,1100);ground.material.map=soil;ground.material.color.set(0xd0bf99)
 ground.material.onBeforeCompile=s=>s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
 vec3 tint=texture2D(map,vMapUv).rgb;
 float variation=texture2D(map,vMapUv*.074).g;
 diffuseColor.rgb*=mix(vec3(.51,.52,.35),vec3(.94,.91,.88),smoothstep(.1,.48,variation))*(.42+.64*tint);
 `)
-ground.renderOrder=-5;ground.material.depthWrite=false;ground.rotation.x=-Math.PI/2;ground.receiveShadow=true
+ground.renderOrder=-5;ground.material.depthWrite=true;ground.rotation.x=-Math.PI/2;ground.receiveShadow=true
 function surface(polys,m,y){
  let pts=[],indices=[]
  for(let rings of polys){
@@ -72,10 +110,10 @@ function surface(polys,m,y){
  let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(indices);g.computeVertexNormals();mesh(g,m)
 }
 let night={value:0},time={value:0}
-const env={value:dusk},haze={value:new T.Color()},viewSky=`
-vec3 skyAt(vec3 d){
+const env={value:eveningSky},haze={value:new T.Color()},viewSky=`
+uniform float skyEV;vec3 skyAt(vec3 d){
 vec2 uv=vec2(atan(d.z,d.x)/6.283185+.5,asin(clamp(d.y,-1.,1.))/3.14159+.5);
-vec3 c=texture2D(pano,uv).rgb;
+vec3 c=texture2D(pano,uv).rgb*skyEV;c=c/(1.+.43*c);
 float alignment=max(0.,dot(d,normalize(vec3(.54,.106,-.84))));
 vec3 halo=vec3(1.,.55,.2)*(.25*pow(alignment,13.)+.55*pow(alignment,270.));
 vec3 disc=vec3(1.,.88,.64)*smoothstep(.99989,.99994,alignment);
@@ -83,7 +121,7 @@ return mix(c*(1.-night*.96),mist,1.-smoothstep(.0,.29,d.y))+(1.-night)*(halo+dis
 }`
 const reflection=new T.WebGLRenderTarget(720,400,{generateMipmaps:false}),mirror=cam.clone(),project=new T.Matrix4()
 mirror.layers.set(2)
-let shared={night,time,pano:env,mist:haze,reflection:{value:reflection.texture},project:{value:project},gain:{value:0}}
+let shared={skyEV:exposure,night,time,pano:env,mist:haze,reflection:{value:reflection.texture},project:{value:project},gain:{value:0}}
 const dome=mesh(new T.SphereGeometry(11000,48,32),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:shared,vertexShader:'varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v; uniform sampler2D pano;uniform float night; uniform vec3 mist;
 ${viewSky}
 void main(){gl_FragColor=vec4(skyAt(normalize(v)),1.);
@@ -274,9 +312,19 @@ for(let i=0;i<verts.count;i++){
 }
 crown.computeVertexNormals()
 let street=[],trees=batch(38000,crown),trunks=batch(19000),routes=[]
-const roadMat=new T.MeshLambertMaterial({map:asphalt})
-roadMat.onBeforeCompile=s=>s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-vMapUv=(instanceMatrix*vec4(position,1.)).xz*.135;`)
+function surfaceMaterial(settings,tiling,relief){
+ const m=new T.MeshStandardMaterial(settings)
+ m.onBeforeCompile=s=>{
+ let patch='vec2 worldUV=(instanceMatrix*vec4(position,1.)).xz*'+tiling+';vMapUv=worldUV;vNormalMapUv=worldUV;vRoughnessMapUv=worldUV;vAoMapUv=worldUV;'
+ if(relief)patch+='vDisplacementMapUv=worldUV;'
+ s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+patch)
+ }
+ m.customProgramCacheKey=()=>String(tiling)+relief
+ return m
+}
+const roadMat=surfaceMaterial(paved,'.135',false)
+const deckMat=surfaceMaterial({...paved,displacementMap:roadH,displacementScale:.066,displacementBias:-.033},'.135',true)
+const structure=surfaceMaterial({...stone,color:0xf6f2ec},'.18',false)
 seed=37
 for(let [w,b,l] of roads){
  for(let i=2;i<l.length;i+=2){
@@ -322,7 +370,7 @@ function partition(b,range){
  }
 }
 partition(curbs,670);partition(marks,540);partition(edges,670);partition(streets,2700);partition(trunks,1050);partition(trees,960)
-let bridge=batch(5400),deck=batch(160,cube,roadMat),bulbs=batch(200,cube,new T.MeshBasicMaterial({color:0xffdb95})),stays=batch(100,new T.CylinderGeometry(1,1,1,8)),rails=batch(3000)
+let bridge=batch(5400,cube,structure),deck=batch(160,new T.BoxGeometry(1,1,1,30,1,12),deckMat),bulbs=batch(200,cube,new T.MeshBasicMaterial({color:0xffdb95})),stays=batch(100,new T.CylinderGeometry(1,1,1,8)),rails=batch(3000)
 for(let m of [bridge,deck,stays,rails])m.castShadow=m.receiveShadow=true
 function beam(x,y,z,w,h,l,c=0xe8e2d5,b=bridge,slope=0){
  let p=v(x,y,z);obj.position.copy(p);obj.scale.set(w,h,l);obj.rotation.set(-slope,theta,0,'YXZ');obj.updateMatrix();b.setMatrixAt(b.count,obj.matrix);b.setColorAt(b.count++,new T.Color(c))
@@ -368,39 +416,132 @@ for(let side of [-1,1]){
 let track=[]
 for(let s of [-1,1])for(let lane of [3.7,7.42])for(let j=0;j<12;j++)track.push({s,lane,d:(j+rand()*.37)*918/12,speed:lane<5?14.3:9.8,len:918.21})
 for(let q of routes.slice(0,500))track.push({q,d:rand()*q[4],speed:8+rand()*4,len:q[4]})
+// A four-corner sprung body on the bridge. Wheel heights follow the road profile.
+const corners=48*4,sp=E.blood_alloc(corners*12,16),dustN=1700,dp=E.blood_alloc(dustN*12,16)
+const springs=new Float32Array(E.memory.buffer,sp,corners*3),dust=new Float32Array(E.memory.buffer,dp,dustN*3)
+springs.fill(0)
+function contact(z,x){
+ let joint=Math.sin((z+420)*Math.PI/7.9844)
+ return level(z)+.009*Math.sin(z*1.74+x*.53)+.015*Math.sin(z*.48+x*.18)-.024*Math.exp(-joint*joint*90)
+}
+function stepSuspension(dt){
+ for(let i=0;i<48;i++){
+  let {s,lane}=track[i],d=car[3*i],z=s===1?d-420:498.21-d
+  for(let k=0;k<4;k++){
+   let off=12*i+3*k,alt=contact(z+s*(k<2?1.31:-1.31),s*(lane+(k%2?.87:-.87)))
+   if(frames<=1||d<2||Math.abs(alt-springs[off])>1.5){springs[off]=alt;springs[off+1]=0}
+   springs[off+2]=alt
+  }
+ }
+ E.tapi_springs(sp,springs.length,dt)
+}
+for(let i=0;i<dust.length;i++)dust[i]=(rand()-.5)*48
+let dustGeo=new T.BufferGeometry(),dustAttr=new T.BufferAttribute(dust,3).setUsage(T.DynamicDrawUsage)
+dustGeo.setAttribute('position',dustAttr)
+let motes=new T.Points(dustGeo,new T.ShaderMaterial({depthWrite:false,transparent:true,blending:T.AdditiveBlending,uniforms:{night},vertexShader:`
+varying float opacity;
+void main(){
+ vec4 p=modelViewMatrix*vec4(position,1.);
+ float seed=fract(float(gl_VertexID)*.61803399);
+ opacity=(.06+.39*seed)*smoothstep(.8,4.,-p.z)*(1.-smoothstep(12.,24.,length(position)));
+ gl_PointSize=clamp((9.+seed*16.)/max(1.,-p.z),1.,4.5);
+ gl_Position=projectionMatrix*p;}`,fragmentShader:`
+varying float opacity; uniform float night;
+void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(vec3(1.,.69,.31),vec3(.55,.68,.94),night),opacity*(1.-smoothstep(.05,.5,r)));}`}))
+motes.frustumCulled=false;scene.add(motes)
+let windOrigin=new T.Vector3()
+function atmosphere(dt){
+ let p=cam.position
+ E.tapi_wind(dp,dust.length,dt,time.value,p.x-windOrigin.x,p.y-windOrigin.y,p.z-windOrigin.z)
+ windOrigin.copy(p);motes.position.copy(p);dustAttr.needsUpdate=true
+ motes.visible=detailMode>0&&p.y<145
+}
+
 const ptr=E.blood_alloc(track.length*12,16),pp=E.blood_alloc(24,16),car=new Float32Array(E.memory.buffer,ptr,track.length*3),pose=new Float32Array(E.memory.buffer,pp,6)
-let traffic=batch(3200,cube,new T.MeshPhongMaterial({shininess:75})),wheels=batch(380,new T.CylinderGeometry(1,1,1,12).rotateZ(Math.PI/2)),lights=batch(300,cube,new T.MeshBasicMaterial())
+let traffic=batch(3200,cube,new T.MeshPhysicalMaterial({metalness:.38,roughness:.265,clearcoat:1,clearcoatRoughness:.115})),wheels=batch(380,new T.CylinderGeometry(1,1,1,12).rotateZ(Math.PI/2)),lights=batch(440,cube,new T.MeshBasicMaterial())
+// Longitudinal sections [z, half-width, bottom, top] in metres.
+function coachwork(rows,arch){
+ let pos=[],indices=[],count=12
+ for(let [z,w,b,t] of rows){
+  let a=arch?Math.max(0,.148-(Math.abs(z)-1.325)**2):0
+  let sill=a>0?.34+Math.sqrt(a):b
+  let ring=[[0,b],[.76*w,b],[.92*w,sill],[.984*w,sill+.03],[w,Math.max(sill+.038,b+.55*(t-b))],[.958*w,t-.06],[.88*w,t-.016],[.66*w,t],[0,t+.026]]
+  ring.push(...ring.slice(1,-1).reverse().map(([x,y])=>[-x,y]))
+  count=ring.length
+  for(let [x,y] of ring)pos.push(x,y,z)
+ }
+ for(let i=1;i<rows.length;i++)for(let j=0;j<count;j++){
+  let a=(i-1)*count+j,b=(i-1)*count+(j+1)%count
+  indices.push(a,b,a+count,b,b+count,a+count)
+ }
+ for(let end of [0,1]){
+  let k=(rows.length-1)*count*end,o=pos.length/3
+  pos.push(...pos.slice(k*3,(k+count)*3))
+  for(let i=1;i<count-1;i++)indices.push(o,o+(end?i:i+1),o+(end?i+1:i))
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(indices);g.computeVertexNormals();return g
+}
+const sedan=coachwork([[-2.17,.73,.35,.82],[-2.12,.835,.27,.904],[-1.96,.905,.217,.97],[-1.72,.91,.215,.975],[-1.65,.927,.215,.975],[-1.48,.931,.215,.98],[-1.325,.934,.215,.98],[-1.15,.928,.215,.972],[-1,.922,.215,.962],[-.92,.907,.215,.96],[.91,.898,.215,.92],[1,.92,.215,.924],[1.17,.93,.215,.927],[1.325,.935,.215,.93],[1.48,.932,.215,.91],[1.65,.91,.215,.87],[1.72,.902,.215,.85],[1.98,.86,.236,.79],[2.12,.767,.278,.72],[2.16,.68,.35,.67]],true)
+const greenhouse=coachwork([[-1.89,.77,.91,.995],[-1.37,.75,.91,1.32],[-1.06,.735,.91,1.443],[-.82,.72,.91,1.475],[.21,.727,.89,1.47],[.45,.72,.89,1.39],[1.08,.77,.88,.953]],false)
+const shells=batch(48,sedan,traffic.material),glass=batch(48,greenhouse,new T.MeshPhysicalMaterial({metalness:.32,roughness:.16,clearcoat:1,clearcoatRoughness:.07}))
+const hubs=batch(200,new T.CylinderGeometry(.215,.215,.06,16).rotateZ(Math.PI/2),new T.MeshStandardMaterial({metalness:.55,roughness:.31}))
+for(let m of [shells,glass,hubs]){m.layers.enable(2);m.castShadow=m.receiveShadow=true}
+
 traffic.castShadow=traffic.receiveShadow=true
-track.forEach((t,i)=>{car.set([t.d,t.speed,t.len],3*i);t.paint=[0xe5e1db,0x802419,0x1c3149,0x888888,0xe3e8ed,0xefe5db,0x383532][i%7]})
+track.forEach((t,i)=>{car.set([t.d,t.speed,t.len],3*i);t.paint=[0xe5e1db,0xa12519,0x1c3149,0x888888,0x295477,0xc8b8a7,0x383532][i%7]})
 function vehicles(dt){
- E.tapi_traffic(ptr,car.length,dt)
- traffic.count=wheels.count=lights.count=0
+ E.tapi_traffic(ptr,car.length,dt);stepSuspension(dt)
+ traffic.count=wheels.count=lights.count=glass.count=shells.count=hubs.count=0
  track.forEach(({q,s,lane,paint},i)=>{
  let d=car[i*3],z=s===1?d-420:498.21-d
  let p=q?new T.Vector3(q[0]+q[2]*d,q[5],q[1]+q[3]*d):v(s*lane,level(z),z),a=q?q[6]:theta+(s<0?Math.PI:0)
  if(q&&p.distanceToSquared(cam.position)>850**2)return
- function piece(x,y,z,w,h,l,c,b=traffic){put(b,p.x+x*Math.cos(a)+z*Math.sin(a),p.y+y,p.z+z*Math.cos(a)-x*Math.sin(a),w,h,l,a,c)}
+ let j=i*12,fl=springs[j],fr=springs[j+3],rl=springs[j+6],rr=springs[j+9]
+ let heave=q?p.y:(fl+fr+rl+rr)*.25,pitchCar=q?0:Math.atan((fl+fr-rl-rr)/5.24),roll=q?0:Math.atan((fr+rr-fl-rl)/3.48)
+ function piece(x,y,z,w,h,l,c,b=traffic){
+ let wheel=b===wheels||b===hubs;let h0=wheel?contact((s>0?d-420:498.21-d)+z*s,s*(lane+x)):heave+z*pitchCar+x*roll
+ obj.position.set(p.x+x*Math.cos(a)+z*Math.sin(a),h0+y,p.z+z*Math.cos(a)-x*Math.sin(a))
+ obj.scale.set(w,h,l);obj.rotation.set(wheel?0:-pitchCar,a,wheel?0:roll,'YXZ');obj.updateMatrix()
+ b.setMatrixAt(b.count,obj.matrix);b.setColorAt(b.count++,new T.Color(c))
+ }
  if(q){piece(0,.58,0,1.8,.85,4,paint);piece(0,1.18,0,1.63,.6,2.47,0x38444c);return}
  let auto=i%5===1
  if(auto){
  piece(0,.61,0,1.4,.78,2.5,0x19643f);piece(0,1.32,-.24,1.44,.85,2.04,0x202627);piece(0,1.83,-.17,1.53,.28,2.29,0xe9ac20)
  piece(0,.31,1.15,.24,.62,.62,0x222224,wheels)
  }else{
- piece(0,.61,0,1.85,.76,4.28,paint);piece(0,1.24,-.18,1.68,.61,2.43,0x243039);piece(0,1.56,-.21,1.63,.12,2.34,paint)
- piece(0,.245,0,1.79,.17,4.23,0x272727)
- piece(0,.63,-2.15,1.16,.065,.035,0x999999)
- piece(0,.49,2.15,.94,.31,.04,0x26262a)
+ piece(0,0,0,1,1,1,paint,shells)
+ piece(0,0,0,1,1,1,0x17212a,glass)
+ piece(0,1.475,-.35,1.32,.064,1.26,paint)
+ piece(0,1.45,-1.1,1.37,.055,.27,paint)
+ piece(0,1.42,-1.22,.64,.047,.05,0xd22213,lights)
+ piece(0,.35,-2.141,1.44,.12,.09,0x14191c)
+ piece(0,.667,-2.176,1.29,.042,.031,0xb4b4ae)
+ piece(0,.49,2.154,1.02,.254,.049,0x141820)
  }
- piece(0,.57,auto?-1.26:-2.15,.5,.15,.03,auto?0xf5c149:0xfaf8ec)
+ piece(0,.535,auto?-1.26:-2.182,.47,.133,.025,auto?0xf5c149:0xfaf8ec)
  for(let b of [-1,1]){
  let w=auto?.66:.89
  piece(w*b,.34,auto?-.76:-1.34,.22,.68,.68,0x15191c,wheels)
- if(!auto){piece(w*b,.34,1.31,.22,.68,.68,0x15191c,wheels);piece(.84*b,1.25,0,.08,.61,.13,paint);piece(1.01*b,1.12,.87,.24,.15,.19,paint)}
- piece(w*b*.79,.71,auto?1.26:2.15,.32,.14,.05,0xffefca,lights)
- piece(w*b*.79,.75,auto?-1.26:-2.15,.36,.14,.05,0xff3521,lights)
+ if(!auto){
+ piece(w*b,.34,1.31,.22,.68,.68,0x15191c,wheels)
+ for(let z of [-1.34,1.31])piece(.986*b,.34,z,1,1,1,0xbac1c6,hubs)
+ piece(.736*b,1.17,-.35,.062,.53,.112,0x171717)
+ piece(.763*b,1.11,-1.31,.06,.38,.14,paint)
+ piece(.94*b,1.05,.76,.23,.12,.17,paint)
+ piece(.795*b,.94,-.18,.074,.046,2.42,0x23262a)
+ for(let z of [-.81,.28])piece(.887*b,.826,z,.04,.04,.19,0x9b9da1)
+ piece(.61*b,.735,-2.155,.374,.116,.051,0xe5150a,lights)
+ piece(.755*b,.77,-2.11,.096,.17,.09,0xb8180d,lights)
+ piece(.61*b,.636,2.14,.32,.108,.054,0xfff0cf,lights)
+ }else{
+ piece(w*b*.79,.71,1.26,.32,.14,.05,0xffefca,lights)
+ piece(w*b*.79,.75,-1.26,.36,.14,.05,0xff3521,lights)
+ }
  }
  })
- for(let b of [traffic,wheels,lights]){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
+ for(let b of [traffic,wheels,lights,shells,glass,hubs]){if(b.count>b.instanceMatrix.count)throw Error("Traffic capacity exceeded");b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
 }
 // A low resolution mirror pass draws the actual crossing and its traffic.
 for(let ob of [sky,sun,bridge,deck,rails,stays,bulbs,traffic,wheels,lights])ob.layers.enable(2)
@@ -447,9 +588,20 @@ for(let [outer] of water){
  let x=outer[j-2],z=outer[j-1],dx=outer[j]-x,dz=outer[j+1]-z,l=Math.hypot(dx,dz)
  if(l<1||l>480)continue
  let nx=dz/l*Math.sign(side),nz=-dx/l*Math.sign(side),i=bankPos.length/3
- for(let [u,d,h] of [[0,-2,.225],[1,-2,.225],[1,8,.29],[0,8,.29]]){
- bankPos.push(x+dx*u+nx*d,h,z+dz*u+nz*d);bankUV.push(l*u*.14,d*.14)}
- bankIndex.push(i,i+1,i+2,i,i+2,i+3)
+ // Deform cross sections from the river to the dry bank. Roads remain at map grade.
+ let count=Math.ceil(l/2.6),rows=9
+ for(let k=0;k<=count;k++){
+  let u=k/count
+  for(let t=0;t<rows;t++){
+   let f=t/(rows-1),D=-2+f*12,X=x+dx*u+nx*D,Z=z+dz*u+nz*D
+   let noise=Math.sin(X*.083+Math.sin(Z*.16))*Math.cos(Z*.12)+.31*Math.sin(X*.6+Z*.46)
+   let rise=Math.sin(f*Math.PI)*(.62+.28*noise)*E.tapi_ease((Math.abs(local(X,Z)[0])-11)/10)
+   bankPos.push(X,.12+.07*f+rise,Z);bankUV.push(l*u*.18,D*.18)
+   if(k&&t){
+    let a=i+k*rows+t;bankIndex.push(a-rows-1,a-1,a,a-rows-1,a,a-rows)
+   }
+  }
+ }
  if(Math.hypot(x,z)>3600)continue
  for(let k=0;k<l&&grove.count<5500;k+=3+rand()*7){
  let v=3+rand()*9,X=x+k*dx/l+nx*v,Z=z+k*dz/l+nz*v
@@ -461,12 +613,17 @@ for(let [outer] of water){
 }
 let shore=new T.BufferGeometry()
 shore.setAttribute('position',new T.Float32BufferAttribute(bankPos,3));shore.setAttribute('uv',new T.Float32BufferAttribute(bankUV,2));shore.setIndex(bankIndex);shore.computeVertexNormals()
-mesh(shore,new T.MeshLambertMaterial({map:cement,color:0x978564,side:T.DoubleSide})).receiveShadow=true
+const bankMaterial=new T.MeshStandardMaterial({...stone,color:0xa18b6e,side:T.DoubleSide,displacementMap:stoneH,displacementScale:.19,displacementBias:-.095})
+mesh(shore,bankMaterial).receiveShadow=true
 partition(grove,1450)
 let phase=0
 function lighting(){
  let n=night.value=+(phase===2),f=[0xeac5ad,0xd2dfe5,0x182033][phase]
- scene.fog=new T.FogExp2(f,.00087);haze.value.set(f);env.value=phase===1?day:dusk
+ scene.fog=new T.FogExp2(f,.00087);haze.value.set(f);env.value=phase===1?daySky:eveningSky
+ exposure.value=env.value.userData.exposure
+ for(let m of [traffic.material,glass.material,hubs.material,roadMat,deck.material,bridge.material,bankMaterial]){
+  m.envMap=env.value;m.envMapIntensity=exposure.value*(n?.07:.68);m.needsUpdate=true
+ }
  sun.color.set([0xffbf84,0xffefd7,0x9bbcf2][phase]);sun.intensity=[3.25,2.65,.29][phase]
  sky.color.set([0xefecff,0xeaf4ff,0x96afe0][phase]);sky.intensity=[1.42,1.78,.31][phase]
  halos.visible=!!n;stays.material.emissive.set(n?0x699dc0:0);bulbs.material.color.set(n?0xffbb52:0xfff4e4);bridge.material.emissive.set(n?0x433536:0)
@@ -833,6 +990,137 @@ function camera(dt){
 }
 slot=0;stack.push(capture());controls()
 try{history.replaceState({surat:0},'',location.pathname+location.search)}catch{}
+// Linear scene colour + depth. Camera reprojection is reset on jumps and seeks.
+const highRange=gl.capabilities.isWebGL2&&gl.extensions.has('EXT_color_buffer_float')
+let detailMode=matchMedia('(prefers-reduced-motion: reduce)').matches?0:innerWidth<=740?1:2
+const target=new T.WebGLRenderTarget(2,2,{type:highRange?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(2,2,T.UnsignedIntType)})
+const postScene=new T.Scene(),postCamera=new T.OrthographicCamera(-1,1,1,-1,0,1)
+const vp=new T.Matrix4(),lastVP=new T.Matrix4(),eyeBefore=new T.Vector3(),lookBefore=new T.Quaternion(),screenSize=new T.Vector2()
+const effects={
+ source:{value:target.texture},depths:{value:target.depthTexture},invClip:{value:new T.Matrix4()},oldClip:{value:lastVP},
+ shadowTex:{value:null},shadowClip:{value:sun.shadow.matrix},sunDir:{value:new T.Vector3()},eye:{value:cam.position},
+ resolution:{value:screenSize},mist:haze,night,time,grade:{value:detailMode},shutter:{value:0},focus:{value:50},duskAmount:{value:1}
+}
+const finalPass=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:effects,vertexShader:`
+varying vec2 screenUV;
+void main(){screenUV=uv;gl_Position=vec4(position.xy,0.,1.);}
+`,fragmentShader:`
+#include <packing>
+varying vec2 screenUV;
+uniform sampler2D source,depths,shadowTex;
+uniform mat4 invClip,oldClip,shadowClip;
+uniform vec3 eye,sunDir,mist;
+uniform vec2 resolution;
+uniform float time,shutter,focus,night,duskAmount;
+uniform int grade;
+float hash(vec3 p){
+ p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);
+}
+float volumeNoise(vec3 p){
+ vec3 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ vec3 u=vec3(1,0,0),v=u.yxz,w=u.yzx;
+ return mix(mix(mix(hash(cell),hash(cell+u),f.x),mix(hash(cell+v),hash(cell+u+v),f.x),f.y),
+ mix(mix(hash(cell+w),hash(cell+u+w),f.x),mix(hash(cell+v+w),hash(cell+u+v+w),f.x),f.y),f.z);
+}
+vec3 world(vec2 uv,float d){vec4 a=invClip*vec4(uv*2.-1.,d*2.-1.,1.);return a.xyz/a.w;}
+float linearZ(float d){return .25/max(.00001667,1.-d*(1.-.25/15000.));}
+float lit(vec3 pos){
+ vec4 c=shadowClip*vec4(pos,1.);vec3 q=c.xyz/c.w;
+ if(any(lessThan(q,vec3(.001)))||any(greaterThan(q,vec3(.999))))return 1.;
+ float z=unpackRGBAToDepth(texture2D(shadowTex,q.xy));
+ return smoothstep(q.z-.0014,q.z+.0002,z);
+}
+vec3 film(vec3 c){
+ c=max(vec3(0.),c);
+ vec3 shoulder=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+ return mix(c,shoulder,.63);
+}
+void main(){
+ vec2 uv=screenUV,dx=1./resolution;
+ float raw=texture2D(depths,uv).x,z=linearZ(raw);
+ vec3 pt=world(uv,raw),ray=normalize(pt-eye);
+ vec3 color=texture2D(source,uv).rgb;
+ vec4 old=oldClip*vec4(pt,1.);
+ vec2 velocity=(uv-(.5+.5*old.xy/max(.001,old.w)))*shutter;
+ velocity*=min(1.,12./max(.001,length(velocity*resolution)));
+ float blur=grade==2?min(4.2,abs(1./max(1.,focus)-1./max(1.,z))*37.):0.;
+ float ao=0.,weight=1.;
+ float jitter=hash(vec3(gl_FragCoord.xy,1.));
+ vec3 normal=normalize(cross(dFdx(pt),dFdy(pt)));
+ if(dot(normal,ray)>0.)normal*=-1.;
+ if(grade>0){
+  for(int i=0;i<10;i++){
+   if(grade==1&&i>=5)break;
+   float k=(float(i)+.5)/(grade==1?5.:10.);
+   float angle=2.399963*float(i)+jitter*2.;
+   vec2 offset=vec2(cos(angle),sin(angle))*sqrt(k)*dx;
+   if(z<160.){
+    vec2 s=uv+offset*clamp(550./z,3.,24.);
+    vec3 delta=world(s,texture2D(depths,s).x)-pt;
+    float dist=max(.002,length(delta));
+    ao+=max(0.,dot(normal,delta)/dist-.13)*(1.-smoothstep(.12,3.1,dist));
+   }
+   if(grade==2){
+    vec2 b=clamp(uv+offset*blur-velocity*(k-.5),vec2(0.),vec2(1.));
+    float sampleDepth=linearZ(texture2D(depths,b).x);
+    float valid=smoothstep(z*.64,z*.96,sampleDepth);
+    color+=texture2D(source,b).rgb*valid;weight+=valid;
+   }
+  }
+  color/=weight;
+  color*=1.-clamp(ao*(grade==1?.31:.16),0.,.41);
+  float dist=min(520.,length(pt-eye)),trans=1.,scatter=0.;
+  float steps=grade==2?12.:5.,stepLen=dist/steps;
+  for(int i=0;i<12;i++){
+   if(float(i)>=steps)break;
+   vec3 p=eye+ray*stepLen*(float(i)+jitter);
+   float noise=volumeNoise(p*vec3(.014,.037,.014)+time*vec3(.021,0.,.009));
+   float rho=(.000155+.00114*noise*noise)*exp(-max(0.,p.y)*.027);
+   float extinction=exp(-rho*stepLen);
+   scatter+=trans*(1.-extinction)*lit(p);
+   trans*=extinction;
+  }
+  float mu=max(0.,dot(ray,sunDir));
+  vec3 warmth=mix(vec3(1.,.91,.76),vec3(1.,.57,.25),duskAmount);
+  color=color*trans+mist*(1.-trans)*.53+scatter*(mist*.56+warmth*(.16+1.6*pow(mu,17.))*(1.-night));
+ }
+ float luminance=dot(color,vec3(.2126,.7152,.0722));
+ vec3 tint=mix(vec3(.98,1.015,1.05),vec3(1.065,1.01,.958),smoothstep(.04,.72,luminance));
+ color=mix(vec3(luminance),color,1.065)*tint;
+ color=film(color*mix(1.07,1.27,night));
+ color*=1.-.17*dot(uv-.5,uv-.5);
+ gl_FragColor=vec4(color,1.);
+ #include <colorspace_fragment>
+}`})
+postScene.add(new T.Mesh(new T.PlaneGeometry(2,2),finalPass))
+function showQuality(){
+ $('lens').textContent=['Lite','Balanced','Cinema'][detailMode]
+ $('lens').title=['Lite · Direct render','Balanced · Ambient shadows, particles and volumetric haze','Cinema · Full effects with depth of field and camera motion blur'][detailMode]+' · Click to change'
+ target.samples=detailMode===2&&highRange?Math.min(2,gl.capabilities.maxSamples):0
+ target.dispose();lastVP.elements.fill(0)
+}
+$('lens').onclick=()=>{detailMode=(detailMode+1)%3;showQuality()}
+showQuality()
+function present(dt){
+ if(detailMode===0){gl.render(scene,cam);lastVP.elements.fill(0);return}
+ gl.getDrawingBufferSize(screenSize)
+ const resized=target.width!==screenSize.x||target.height!==screenSize.y
+ if(resized)target.setSize(screenSize.x,screenSize.y)
+ gl.setRenderTarget(target);gl.render(scene,cam);gl.setRenderTarget(null)
+ vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+ effects.invClip.value.copy(vp).invert()
+ let jump=resized||frames<3||eyeBefore.distanceTo(cam.position)>14||lookBefore.angleTo(cam.quaternion)>.15||!lastVP.elements.some(x=>x!==0)
+ if(jump)lastVP.copy(vp)
+ effects.shutter.value=jump?0:Math.min(.68,.009/dt)
+ effects.shadowTex.value=sun.shadow.map.texture
+ effects.sunDir.value.subVectors(sun.position,sun.target.position).normalize()
+ if(phase===0)effects.sunDir.value.set(.54,.106,-.84).normalize()
+ effects.duskAmount.value=+(phase===0);effects.grade.value=detailMode
+ effects.focus.value=mode===4?13:mode===3?22:mode===6?65:Math.max(14,state[2])
+ gl.render(postScene,postCamera)
+ lastVP.copy(vp);eyeBefore.copy(cam.position);lookBefore.copy(cam.quaternion)
+}
+
 let last=performance.now(),frames=0,slow=0,fastFrames=0
 function quality(dt){
  if(dt>.039){slow++;fastFrames=0}else if(dt<.021){fastFrames++;slow=0}else{slow=0;fastFrames=0}
@@ -846,12 +1134,12 @@ function quality(dt){
 function frame(now){
  let dt=Math.max(.001,Math.min(.1,(now-last)/1000));last=now
  if(box.open){requestAnimationFrame(frame);return}
- quality(dt);time.value+=dt;camera(dt);stream();vehicles(dt)
+ quality(dt);time.value+=dt;camera(dt);stream();vehicles(dt);atmosphere(dt)
  let p=cam.position;dome.position.copy(p);sun.position.set(p.x+115,phase===0?68:164,p.z-180);sun.target.position.set(p.x,0,p.z);gl.shadowMap.needsUpdate=frames%(mode===4||mode===3||mode===6?2:4)===0||!!flight
  for(let [b,r] of chunks)b.visible=b.boundingSphere.center.distanceTo(p)<r+420
  scene.fog.density=.00091/(1+p.y*.00074)
  $('coords').textContent=coords(p.x,p.z)+'  ·  '+Math.round(p.y)+' m'
- if(frames++%4===0||mode===6)drawMap();reflectBridge();gl.render(scene,cam);$('loading').style.display='none';requestAnimationFrame(frame)
+ if(frames++%4===0||mode===6)drawMap();reflectBridge();present(dt);$('loading').style.display='none';requestAnimationFrame(frame)
 }
 orbit(auto);camera(0);stream();while(pending.length&&pending[pending.length-1].dist<350000)stream()
 requestAnimationFrame(frame)
