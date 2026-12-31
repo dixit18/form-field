@@ -20,8 +20,8 @@ function panorama(){
  return t
 }
 export function landscape(reduced){
- const $=s=>document.querySelector(s),canvas=$('#world'),remix=$('#remix')
- if(!canvas||!remix)return
+ const $=s=>document.querySelector(s),canvas=$('#world')
+ if(!canvas)return
  const context=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'})
  if(!context)return
  const renderer=new T.WebGLRenderer({canvas,context})
@@ -125,13 +125,13 @@ export function landscape(reduced){
   if(w!==canvas.clientWidth||h!==canvas.clientHeight){
    w=canvas.clientWidth;h=canvas.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();size()
   }
-  const mobile=w<=820,els=['#intro','#plane','.preview',...(mobile?['.interests article:nth-child(1) .stage','.interests article:nth-child(2) .stage','.interests article:nth-child(3) .stage']:['.interests']),'.orbit','#contact']
+  const mobile=w<=820,els=['#intro','#plane','#ring .workmodel','#watch .workmodel','#count .workmodel','#stamp .workmodel',...(mobile?['.interests article:nth-child(1) .stage','.interests article:nth-child(2) .stage','.interests article:nth-child(3) .stage']:['.interests']),'.orbit','#contact']
   anchors=els.map((sel,i)=>{
    const el=$(sel),box=el.getBoundingClientRect(),portrait=!i||i===els.length-1
    const top=el.classList.contains("stage")?el.offsetTop+(el.offsetParent?.getBoundingClientRect().top||0)+scrollY:box.top+scrollY
    const y=top+el.offsetHeight*(portrait?(i?.35:.45):sel==='.interests'?.34:.46)
    const radius=portrait?min(w*.475,h*(i?.265:.34)):min(el.offsetWidth*(sel==='.interests'?.38:.49),h*.36)
-   return {x:box.left+box.width*.5,y,radius,span:el.offsetWidth*.5,safe:portrait?h:el.offsetHeight*.53,portrait:+portrait,kind:[0,1,2,3,4,5,6,7][mobile?i:[0,1,2,3,6,7][i]]}
+   return {x:box.left+box.width*.5,y,radius,span:el.offsetWidth*.5,safe:portrait?h:el.offsetHeight*.53,portrait:+portrait,work:el.dataset.model,kind:(mobile?[0,1,2,2,2,2,3,4,5,6,7]:[0,1,2,2,2,2,3,6,7])[i]}
   })
   dirty=true;wake()
  }
@@ -177,7 +177,7 @@ export function landscape(reduced){
   shade.setHex(themes[Math.floor(seed)%4]).lerp(accent.setHex(themes[Math.ceil(seed)%4]),seed%1)
   gloss.color.copy(shade);rim.color.copy(shade);neon.emissive.copy(shade).multiplyScalar(2)
   rim.position.set(x+px*3,y+1+py,2)
-  const work=$('.workmodel:not([hidden])')?.dataset.model
+  const work=best.work
   const nextShift=({ring:0,watch:1.5,count:3,stamp:4.5}[work]||0)*max(0,1-abs(kind-2))
   shift+=f*(nextShift-shift)
   const amp=.104+.024*(1-portrait)+impulse*.09
@@ -233,7 +233,7 @@ export function landscape(reduced){
   u.windowW.value=val("span")/h;u.windowH.value=val('safe')/h;u.seed.value=seed;u.tint.value.copy(shade)
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
   renderer.setRenderTarget(null);renderer.render(pass,flat)
-  document.documentElement.classList.add('live');remix.hidden=false
+  document.documentElement.classList.add('live')
   if(!still)wake()
  }
  function wake(){if(!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
@@ -242,7 +242,10 @@ export function landscape(reduced){
   mx=e.clientX/w*2-1;my=e.clientY/h*2-1;touch=performance.now()
   impulse=e.type==='pointerdown'?1:max(.55,impulse);wake()
  }
- remix.onclick=()=>{target++;impulse=reduced.matches?0:1;dirty=true;wake()}
+ $('#intro').addEventListener('click',e=>{
+  if(e.target.closest('a,button')||reduced.matches)return
+  target++;impulse=1;dirty=true;wake()
+ })
  for(const name of ['pointermove','pointerdown'])addEventListener(name,pointer,{passive:true})
  addEventListener('scroll',()=>{dirty=true;wake()},{passive:true})
  addEventListener('resize',measure)

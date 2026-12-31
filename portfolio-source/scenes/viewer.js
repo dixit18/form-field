@@ -1,3 +1,4 @@
+import {collectible} from './collectibles.js'
 import {landscape} from './landscape.js'
 import {finish,lens} from './finish.js'
 import {crystal} from './crystal.js'
@@ -27,7 +28,18 @@ function keylight(scene,color,intensity){
  lamp.shadow.camera.updateProjectionMatrix()
  lamp.shadow.normalBias=.009;lamp.shadow.bias=-.00015
 }
-function studio(scene){
+let softbox
+function studio(scene,env){
+ if(gl&&env){
+  if(!softbox){
+   const texture=new T.DataTexture(env,256,128,T.RGBAFormat,T.HalfFloatType)
+   texture.mapping=T.EquirectangularReflectionMapping;texture.needsUpdate=true
+   const pm=new T.PMREMGenerator(render)
+   softbox=pm.fromEquirectangular(texture).texture;pm.dispose();texture.dispose()
+  }
+  scene.environment=softbox;scene.environmentIntensity=.75
+  return
+ }
  if(!gl)return
  if(!light){
   let w=512,h=256,map=new Uint16Array(w*h*4)
@@ -55,7 +67,7 @@ function studio(scene){
  scene.environment=light;scene.environmentIntensity=.57
 }
 async function load(name){
- let {scene}=await loader.loadAsync(name+'.glb?v=finish2')
+ let {scene}=await loader.loadAsync(({chess:'marble',watch:'timepiece',count:'notebook'}[name]||name)+'.glb?v=atelier12')
  // Combine the fixed geometry attached to each moving part by material.
  scene.updateMatrixWorld(true)
  const buckets=new Map()
@@ -77,6 +89,7 @@ async function load(name){
  scene.traverse(o=>{
   if(!o.isMesh)return
   o.castShadow=true;o.receiveShadow=true
+  if(name==='chess'&&o.material.name.includes('black'))o.material.color.setRGB(1.18,1.36,1.82)
   if(o.material.name==="fffaf4")o.material.color.multiplyScalar(.76)
   if(o.material.name==="111222")o.material.roughness=.54
   if(o.material.map)o.material.map.anisotropy=gl?Math.min(4,render.capabilities.getMaxAnisotropy()):1
@@ -92,77 +105,70 @@ function home(){
  const shoot=gl&&lens(render,surface.width,surface.height)
  const tasks=[]
  const watch=new IntersectionObserver(entries=>entries.forEach(e=>{e.target.active=e.isIntersecting;run()}))
- const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.42,.36,6.38,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
- configs.push(['ring',-.49,.745,4.32,'Ring'],['watch',-.36,.16,4.98,'Watch'],['count',-.52,.39,4.99,'Chart'],['sign',-.27,.14,4.79,'Pen'])
+ const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.48,.54,6.29,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
+ configs.push(['ring',-.49,.745,4.32,'Ring'],['watch',-.24,.09,5.39,'Watch'],['count',-.39,.31,5.74,'Laptop'],['sign',-.27,.14,4.79,'Pen'])
  const targets=[...document.querySelectorAll('.stage img'),...document.querySelectorAll('.workmodel img')]
  const near=new IntersectionObserver(entries=>entries.forEach(e=>{
   if(!e.isIntersecting)return
   near.unobserve(e.target);mount(targets.indexOf(e.target),e.target).catch(console.warn)
  }),{rootMargin:'340px'})
  targets.forEach(img=>near.observe(img))
+ let studioData
  async function mount(i,img){
  const [name,yaw,pitch,width,label]=configs[i]
- const model=await load(name),scene=new T.Scene(),root=group(scene),rig=group(root)
- rig.add(model);studio(scene)
+ if(gl&&[2,5,6].includes(i)&&!studioData)studioData=fetch('softbox.bin').then(r=>r.arrayBuffer()).then(b=>b.byteLength===262144?new Uint16Array(b):null).catch(()=>null)
+ const [model,env]=await Promise.all([load(name),[2,5,6].includes(i)?studioData:null])
+ const scene=new T.Scene(),root=group(scene),rig=group(root)
+ rig.add(model);studio(scene,env)
  const simulate=gl&&finish(model,i)
  let prevYaw,prevPitch,prevPhase
  const get=n=>model.getObjectByName(n),jet=get('jet')
 
- if(i>=4)scene.environmentIntensity=1.09
- function animate(t,k){
+ if(i>=4)scene.environmentIntensity=i===5?.84:i===6?.52:1.09
+ const update=collectible(i,model,get)
+ function animate(t,k,reveal){
+  if(update)return update(t,k,reveal,reduced.matches)
   if(!i){
    get('head').rotation.y=.28*sin(t*1.6);get('scarf').rotation.x=.12*sin(t*4)
    jet.rotation.z=.165+.035*sin(t*2);jet.rotation.x=.09+k*2*pi;jet.position.y=-.61+.065*sin(t*2)+.42*Math.abs(sin(pi*k))
   }else if(i===1){
    get('valley').scale.y=.13+.87*k;jet.position.x=sin(t*.79)*1.03;jet.position.y=1.63+.18*sin(t*1.58);jet.rotation.z=.27*cos(t*.79)
-  }else if(i===2){
-   let h=get('knight');h.position.set(-.7+1.4*k,.8*sin(pi*k),.7*k);h.rotation.z=sin(2*pi*k)*.12
   }else if(i===3){
    for(let j=0;j<4;j++)get('car'+j).position.x=((t*.57+j*1.1)%4-2)*(j%2?-1:1)
    get('city').rotation.y=k*pi
   }else if(i===4){
    const stone=get('stone')
-   get('crown').position.y=1.37+k*.42;stone.position.y=k*.25
+   get('crown').position.y=1.37+k*.51;stone.position.y=k*.67
    const tint=gl?stone.material.uniforms.body.value:stone.material.color
    tint.setHex(0x438bff)
    model.rotation.z=-.36+.055*sin(t)
    model.position.y=.06-k*.31+.046*sin(1.55*t)
-  }else if(i===5){
-   get('hand0').rotation.z=1.04-t/6875
-   get('hand1').rotation.z=-1.07-t/573
-   get('hand2').rotation.z=-2.55-t*pi/30
-   model.position.y=-.25
-   model.rotation.z=.115
-  }else if(i===6){
-   for(let j=0;j<21;j++){
-    let q=j%7,r=Math.floor(j/7)
-    get('bar'+j).scale.y=.48+.16*q+.43-.28*r+.06*sin(t*2+j)
-   }
   }else{
    for(let j=0;j<3;j++)get('doc'+j).rotation.z=(2-j)*(.17-.146*k)
    get('seal').scale.setScalar(.001+.999*Math.max(0,(k-.7)/.3))
    get('ink').visible=k>.03
-   get('ink').geometry.setDrawRange(0,Math.floor(k*1152/3)*3)
+   const ink=get('ink').geometry
+   ink.setDrawRange(0,Math.floor(k*ink.index.count/36)*36)
    get('pen').position.set(-.68+k*.9+.074*sin(k*34.65),-.67+.16*sin(k*27.72)*Math.exp(-k*1.88),.21)
   }
  }
- scene.add(new T.HemisphereLight(0xfffffc,0x98adf0,1.02))
- keylight(scene,0xffebd3,2.32)
- add(scene,new T.DirectionalLight(0xfff7fa,1.65),4,3,-5)
+ const exposure=i===5?.64:i===2?.78:i===6?.82:1
+ scene.add(new T.HemisphereLight(0xfffffc,0x98adf0,1.02*exposure))
+ keylight(scene,0xffebd3,2.32*exposure)
+ add(scene,new T.DirectionalLight(0xfff7fa,1.65*exposure),4,3,-5)
  let camera=new T.PerspectiveCamera(24,900/680,.1,70)
  camera.position.z=width/(2*camera.aspect*Math.tan(pi/15))
- const button=document.createElement('button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
+ const button=document.createElement(i>=4?'div':'button'),canvas=document.createElement('canvas'),tip=document.createElement('span')
  button.className='playground';canvas.width=size;canvas.height=Math.floor(size*680/900)
  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate.')
  const ctx=canvas.getContext('2d')
- const updateTip=()=>tip.textContent='Drag to rotate   ·   tap to '+(i===1&&goal===0?'open the book':label.toLowerCase())
+ const updateTip=()=>tip.textContent=i===1&&goal===0?'Open the book':label
  let angle=yaw,aim=yaw,tilt=pitch,look=pitch,drag=null,k=i===1?1:0,goal=k,t=0,old=0
  updateTip()
  function act(){
 
-   if(i===5||i===6||i===7&&goal){aim+=pi*.5}else if(!i){if(reduced.matches)aim+=pi/2;else {goal=Math.floor(k)+1;aim=yaw;look=pitch}}else goal=1-goal
-   if(i===7&&goal){k=0}
-   if(i===4)button.setAttribute('aria-pressed',String(!!goal));updateTip();run()
+   if(!i){if(reduced.matches)aim+=pi/2;else {goal=Math.floor(k)+1;aim=yaw;look=pitch}}else goal=1-goal
+   updateTip();run()
  }
  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,aim,look]}
  button.onpointermove=e=>{
@@ -175,8 +181,45 @@ function home(){
  button.onpointerleave=()=>{if(!drag&&i===0&&Math.abs(aim-yaw)<.55){aim=yaw;look=pitch;run()}}
  button.onclick=e=>{if(!e.detail)act()}
  button.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();aim+=e.key==='ArrowRight'?.35:e.key==='ArrowLeft'?-.35:0;look+=e.key==='ArrowUp'?-.18:e.key==='ArrowDown'?.18:0;run()}}
+ let manual=null,reading=1,inside=false,origin=null
+ const verbs=['Assemble the jewellery','Wind the pocket watch','Open the laptop','Sign the document']
+ if(i>=4){
+  button.tabIndex=0
+  button.setAttribute('role','slider')
+  button.setAttribute('aria-label',verbs[i-4])
+  button.setAttribute('aria-valuemin','0')
+  button.setAttribute('aria-valuemax','100')
+  const scrub=e=>{
+   const r=button.getBoundingClientRect()
+   manual=T.MathUtils.clamp((e.clientX-r.left)/r.width*1.25-.125,0,1)
+   run()
+  }
+  button.onpointerdown=e=>{
+   button.setPointerCapture(e.pointerId);inside=true
+   origin=[e.clientX,e.clientY]
+   if(e.pointerType==='mouse')scrub(e)
+  }
+  button.onpointermove=e=>{
+   if(inside&&origin&&Math.abs(e.clientX-origin[0])>Math.max(4,Math.abs(e.clientY-origin[1])))scrub(e)
+  }
+  button.onpointerup=e=>{
+   if(inside&&origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<6)scrub(e)
+   inside=false;origin=null
+  }
+  button.onpointercancel=()=>{inside=false;origin=null;manual=null;run()}
+  button.onpointerleave=e=>{if(e.pointerType==='mouse'&&!inside){manual=null;run()}}
+  addEventListener('scroll',()=>{if(!inside&&manual!==null){manual=null;run()}},{passive:true})
+  button.onclick=null
+  button.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return
+   e.preventDefault()
+   manual=e.key==='Home'?0:e.key==='End'?1:T.MathUtils.clamp((manual??reading)+(['ArrowRight','ArrowUp'].includes(e.key)?.1:-.1),0,1)
+   run()
+  }
+  button.onblur=()=>{manual=null;run()}
+ }
  function draw(now){
-  if(!button.active)return
+  if(!button.active){button.activeLast=false;return}
   if(!reduced.matches&&now-old<(gl?(drag?15:31):39)&&!drag)return
   let dt=Math.min((now-old)*.001,.05);old=now
   if(!reduced.matches)t+=dt
@@ -187,16 +230,24 @@ function home(){
   const a=Math.floor(k),b=k-a,phase=a+b*b*(3-2*b)
   
   const rect=button.getBoundingClientRect(),scroll=reduced.matches?0:(rect.top+rect.height/2-innerHeight/2)/innerHeight
-  const reveal=T.MathUtils.smoothstep(scroll,0,.62)
-  const sweep=i===7?(goal?phase:1-reveal):i===1?phase*(1-reveal*.92):i===4?Math.max(phase,reveal):phase
-  animate(t,sweep)
+  const arrival=T.MathUtils.smoothstep(scroll,.005,.52)
+  if(i>=4){
+   if(!button.activeLast||reduced.matches)reading=manual??1-arrival
+   else reading+=((manual??1-arrival)-reading)*f
+   button.activeLast=true
+   const value=String(Math.round(reading*100))
+   if(button.getAttribute('aria-valuenow')!==value)button.setAttribute('aria-valuenow',value)
+  }
+  const reveal=i>=4?1-reading:arrival
+  const sweep=i===7?reading:i===1?phase*(1-reveal*.95):i===4?reveal:i===2&&!reduced.matches?Math.abs(phase-T.MathUtils.smoothstep(.20-scroll,0,.38)):phase
+  animate(t,sweep,reveal)
   root.rotation.x=tilt+.24*scroll;rig.rotation.y=angle+.93*scroll+.042*sin(t)
   if(i===3)get('city').rotation.y+=scroll*.84
-  if(i===2)get('knight').position.y+=reveal*.73
+
   root.position.y=i===0?-.13:i===1?-.36:i===2?.23:0
   if(i>=4){
    root.rotation.x=tilt+.09*scroll
-   rig.rotation.y=angle+1.26*scroll+.16*sin(t*.57)
+   rig.rotation.y=angle+.52*scroll+(i===4?1.12:.42)*reveal+.075*sin(t*.57)
   }
   const spin=i===0?Math.abs(sin(phase*pi)):0
   const extra=Math.max(0,Math.abs(tilt)-(i>=4?.83:.39))
@@ -214,7 +265,7 @@ function home(){
 
  if(i>=4)button.dataset.model=name
  if(i>=4){
-  button.setAttribute('aria-label',label+'. Drag or use arrow keys to rotate. Press to animate.')
+  button.setAttribute('aria-valuenow','100')
 
   button.append(canvas)
  }else button.append(canvas,tip)
