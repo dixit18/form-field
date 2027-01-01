@@ -12,7 +12,7 @@
    if(progress<1)frame=requestAnimationFrame(draw)
  }
  if(!reduce)draw()
- const images=[...(document.querySelector("#dust")?[Object.assign(new Image(),{src:"portrait.webp"})]:[]),...document.querySelectorAll('#sky img,#ring .art')]
+ const images=[...(document.querySelector("#dust")?[Object.assign(new Image(),{src:"dixit.webp"})]:[]),...document.querySelectorAll('#sky img,#ring .art')]
  Promise.race([Promise.allSettled([wait(reduce?0:220),document.fonts.ready,...images.map(im=>im.decode())]),wait(1500)]).then(async()=>{
    clearTimeout(window.guard)
    cancelAnimationFrame(frame)

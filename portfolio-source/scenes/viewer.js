@@ -117,7 +117,7 @@ function home(){
  run()}))
  const configs=[['flight',.08,.31,5.87,'Fly the plane'],['book',-.29,.39,5.53,'Fold the mountains'],['chess',-.48,.54,6.29,'Move the knight'],['surat',-.4,.39,5.96,'Turn the city']]
  configs.push(['ring',-.49,.745,4.32,'Ring'],['watch',-.24,.09,5.39,'Watch'],['count',-.39,.31,5.74,'Laptop'],['sign',-.27,.14,4.79,'Pen'])
- const targets=[...document.querySelectorAll('.stage img'),...document.querySelectorAll('.workmodel img')]
+ const targets=[...document.querySelectorAll('.stage img'),...['ring','watch','count','stamp'].map(name=>document.querySelector('.workmodel[data-model="'+name+'"] img'))]
  // Ignore models that pass through the preload margin during a quick swipe.
  const pending=new Set()
  let loadTimer=0,loading=false,flinging=false,lastY=scrollY,lastScroll=0,settle
@@ -136,7 +136,7 @@ function home(){
   clearTimeout(loadTimer);loadTimer=setTimeout(pump,65)
  },{rootMargin:compact?'185px':'255px'})
  document.addEventListener('visibilitychange',pump)
- targets.forEach(img=>near.observe(img))
+ targets.forEach(img=>img&&near.observe(img))
  let studioData
  async function mount(i,img){
  const [name,yaw,pitch,width,label]=configs[i]

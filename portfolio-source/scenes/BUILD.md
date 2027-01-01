@@ -10,3 +10,12 @@ The viewer batches geometry by material and moving parent. WebGL2 uses HDR studi
 
 Serve public/ over HTTP. Test /portfolio/ and /portfolio/work.html with drag, tap, swipe, keyboard, reduced motion and WebGL disabled.
 
+## Cinematic scenes
+
+cinema.css and cinema.js in public/portfolio drive the pinned opening, the exploded ring and the closing scene. They have no build step. The scroll camera writes transforms from a single animation frame and shares its position with the particles in mind.js through window.camera.
+
+- dixit.webp is portrait.webp cut out from its wall and graded darker, with a cool and a warm rim on the hair and hood only. The face keeps its shape and features.
+- cinema/band, pave, head, stone and front.webp are the meshes of ring.glb rendered one at a time from one camera on a 1500 px square, then trimmed. Their left, top and width in cinema.css are the trimmed box in percent of that square. front is the head with the stone masked out, so the prongs cover the stone. Render all five again together if the ring changes.
+- cinema/near-*.webp are the foreground props, blurred once when they were made so the browser never runs a live blur.
+
+Reduced motion shows every scene in its finished state with no pinning. Without WebGL the same pictures stay and only the particles change.
