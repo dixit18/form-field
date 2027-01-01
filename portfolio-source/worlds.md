@@ -1,10 +1,9 @@
 # Colour worlds
 
-`public/portfolio/index.html`, `worlds.css` and `worlds.js` are written by hand. There is no build step and no WebGL on the page.
+`public/portfolio/index.html`, `worlds.css` and `worlds.js` are written by hand. There is no build step and no WebGL on the page. The page scrolls natively: no script runs during a scroll and nothing is pinned.
 
 - **Giant words.** Each `.w` carries its measured length in em for the narrow cut (`--p`, width 50) and the wide cut (`--l`, width `--s`), so it fills the page width exactly. Changing a word means measuring it again at weight 900 in Anybody.
-- **Reels.** `worlds/{ring,watch,count,sign}/00–23.webp` are 24 stills of the existing models (`ring.glb`, `timepiece.glb`, `notebook.glb`, `sign.glb`), 800px high. `worlds/{name}.webp` is a sharper copy of the last one. They load when their world is near and are dropped when it is far.
-- **Labels on the open ring.** `MARKS` in `worlds.js` holds the right edge of each part in the last still.
+- **Objects.** `worlds/{watch,count,sign}.webp` are single stills of the existing models (`timepiece.glb`, `notebook.glb`, `sign.glb`).
+- **The ring.** `worlds/ring-{band,pave,head,stone,front}.webp` are five stills of `ring.glb` that line up when closed. They lift apart once, with a CSS transition, when the ring is in view. This is the page's only animation. The open ring is the default, so reduced motion and no script show it finished.
 - **Portrait.** `worlds/me.webp` is `portrait.webp` cut out from its wall, with the same face and the same black and white.
-- **Reduced motion or no script.** Every world falls back to its words, its last still and its story, with no pinning.
 - **Type.** `worlds/poster.woff2` is Anybody and `worlds/text.woff2` is Archivo, both SIL Open Font License, cut down to Latin.
